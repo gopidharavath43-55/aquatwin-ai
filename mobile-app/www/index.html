@@ -13,16 +13,16 @@
   <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
 
   <link rel="stylesheet" href="./vendor/leaflet.css" />
-  <link rel="stylesheet" href="./styles/liquid-glass.css?v=165" />
+  <link rel="stylesheet" href="./styles/liquid-glass.css?v=166" />
 
-  <script>window.AQUATWIN_VERSION = "1.164";</script>
+  <script>window.AQUATWIN_VERSION = "1.166";</script>
   <script defer src="./vendor/leaflet.js"></script>
   <script defer src="./vendor/chart.umd.min.js"></script>
   <script defer src="./tiles/manifest.js"></script>
   <script defer src="./data.js"></script>
   <script defer src="./ml_data.js"></script>
-  <script defer src="./js/app.js?v=165"></script>
-  <script defer src="./aquatwin_assistant.js?v=165"></script>
+  <script defer src="./js/app.js?v=166"></script>
+  <script defer src="./aquatwin_assistant.js?v=166"></script>
 </head>
 <body class="at-glass-mode-regular">
   <div id="app-shell">
@@ -304,7 +304,7 @@
             <div class="ios-card" id="sheet-mm-card">
               <div class="dash-sec-title">
                 <span>Multi-Modal Forecast</span>
-                <span id="sheet-mm-badge" class="tabular" style="font-size:11px;color:var(--ios-emerald);">36M Trained</span>
+                <span id="sheet-mm-badge" class="tabular" style="font-size:11px;color:var(--ios-emerald);">120M (10Y) Trained</span>
               </div>
               <div class="at-mm-grid" id="sheet-mm-grid"></div>
               <table class="at-mm-table" id="sheet-mm-table"></table>
@@ -363,7 +363,7 @@
           </div>
         </div>
 
-        <!-- 3-Year AI Forecast Card (Image 2 Exact Match) -->
+        <!-- 10-Year AI Forecast Card (120M: 7+3 GEE Trained) -->
         <div class="ios-card lg-panel" id="at-mm3y-card"></div>
 
         <!-- XGBoost + LSTM Engine Card (Image 2 Exact Match) -->

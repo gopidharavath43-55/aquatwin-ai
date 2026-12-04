@@ -234,13 +234,19 @@
         (recObj.benchmark ? '\n• ' + recObj.benchmark : '');
     }
 
+    var ann = Array.isArray(raw.annual_10y) ? raw.annual_10y : [];
+    var histLine = ann.length >= 2
+      ? '\n• 10Y Archive (' + ann[0].y + '–' + ann[ann.length - 1].y + '): WQI ' + Number(ann[0].wqi).toFixed(1) + '→' + Number(ann[ann.length - 1].wqi).toFixed(1) + ' | GW ' + Number(ann[0].gw).toFixed(1) + '→' + Number(ann[ann.length - 1].gw).toFixed(1) + 'm | Rain ' + Math.round(ann[ann.length - 1].rain) + ' mm/yr'
+      : '';
+
     return (
       distItem.district + ' — Digital Twin (' + sync + ')\n\n' +
       liveBlock +
       '[SATELLITE & WATER QUALITY]\n' +
       '• Live WQI: ' + wqi.toFixed(1) + '/100 (' + risk + ')\n' +
       '• Forecast: +1M ' + p1.toFixed(1) + ' | +2M ' + p2.toFixed(1) + ' | +6M ' + p6.toFixed(1) + ' | +1Y ' + p1y.toFixed(1) + '\n' +
-      '• NDWI: ' + ndwi.toFixed(4) + ' | Turbidity: ' + turb.toFixed(3) + ' | Water Cover: ' + wc.toFixed(2) + '%\n\n' +
+      '• NDWI: ' + ndwi.toFixed(4) + ' | Turbidity: ' + turb.toFixed(3) + ' | Water Cover: ' + wc.toFixed(2) + '%' +
+      histLine + '\n\n' +
       '[GROUNDWATER & RESERVOIR]\n' +
       '• Aquifer: ' + gwd.toFixed(2) + ' mbgl (' + st + ', ' + gwe.toFixed(1) + '% ext) | Recharge: ' + gwr.toFixed(1) + ' mm\n' +
       '• Reservoir: ' + (distItem.res_name || raw.reservoir_name || 'Basin Dam') + ' — ' + num(distItem.res_pct != null ? distItem.res_pct : raw.res_storage_pct, 45).toFixed(1) + '%\n' +
@@ -587,7 +593,7 @@
     var list = getDistricts();
     var stxt = document.getElementById('at-live-strip-txt');
     if (stxt) {
-      stxt.textContent = list.length + ' States & UTs Live • AI Recommendations + 3Y ML';
+      stxt.textContent = list.length + ' States & UTs Live • AI Recommendations + 10Y (120M) ML';
     }
     document.getElementById('at-askai-bg').classList.add('open');
     if (prefillQuery && typeof window.__atSendAiMsg === 'function') {

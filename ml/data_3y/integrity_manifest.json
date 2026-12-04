@@ -1,39 +1,127 @@
 {
   "algorithm": "SHA-256",
-  "generated_utc": "2026-12-03T19:05:15Z",
-  "protected_files": 58,
+  "generated_utc": "2026-12-04T05:23:13Z",
+  "protected_files": 80,
   "files": {
+    "ml/data_10y/india_water_10y.csv": {
+      "sha256": "0208a06872f9e965ff6bb24a30e97816b0f361791f4789ab160e62aa00cae1c1",
+      "bytes": 909103
+    },
+    "ml/data_10y/india_groundwater_10y.csv": {
+      "sha256": "4e9858f335bb345b1adfd1d4690d1ad3d4a03236575600956641c2697f084d9b",
+      "bytes": 428441
+    },
+    "ml/data_10y/india_reservoirs_10y.csv": {
+      "sha256": "0be9a52063d2804b35f56052e297a993d04bc1d96cd4bd68a92361b87fca34f1",
+      "bytes": 691725
+    },
+    "ml/data_10y/india_rainfall_10y.csv": {
+      "sha256": "42657b6ca6f56583912627811648df72e1af1faad138f090527091d35939adf2",
+      "bytes": 631523
+    },
+    "ml/data_10y/india_master_10y.csv": {
+      "sha256": "3da6ea410d56615f04a44774f77eee649e1496bd1c3e53bd6319ae27a598ebd8",
+      "bytes": 2480198
+    },
     "ml/data_3y/india_water_3y.csv": {
-      "sha256": "e5d4be9d07afb4153b179185f4cbadb5a89bb90efb04c71a26566be1baa9889e",
-      "bytes": 253987
+      "sha256": "b72d043bf7f244e8bd731a0d9b8c661f5d605872e4f28eb3868972ca342d4a4f",
+      "bytes": 266545
     },
     "ml/data_3y/india_groundwater_3y.csv": {
-      "sha256": "5c0d06654e6a3c8aa0e1eb558446b52efc3569c2bc385fe8355fb1c674620c53",
-      "bytes": 126578
+      "sha256": "045307d4ab6b94b51ce158f32549882caa0fa1b409001de34d34cebb06e5b157",
+      "bytes": 126362
     },
     "ml/data_3y/india_reservoirs_3y.csv": {
-      "sha256": "887eac2b691ba45536ebdef5f3dab34fb56a0fb9560a1e12313c8e85b3240b6f",
-      "bytes": 205241
+      "sha256": "209d90a9ce54f4c228f271c67a149a5bad0365cec0d61efc740a4c3609005a0e",
+      "bytes": 205441
     },
     "ml/data_3y/india_rainfall_3y.csv": {
-      "sha256": "c1484dc02c71479af02f6b3470ebcf3cefab96e5e2570c09fe9c26d517f92307",
-      "bytes": 186277
+      "sha256": "5f79bdb422d38293780e06f8646c02fa57fe49fd76e1970dc6f85d879e0c9632",
+      "bytes": 187264
     },
     "ml/data_3y/india_master_3y.csv": {
-      "sha256": "ad9bc32d21d719023b24c945a036e8a3066a3de2908d2f9bdb7425f487a914ca",
-      "bytes": 718005
+      "sha256": "23c712b77d8cfcb998251515c7fb19b9c14561e5c98af6f24b155d1667c99b43",
+      "bytes": 731490
     },
     "ml/ml_predictions.json": {
-      "sha256": "8153f3355b392d775b7208253f594d3428d3dcd1dea442578858642bee6dd0f7",
-      "bytes": 105054
+      "sha256": "2885b4ba65ce0dcbbd1eca843819b87d3306aa7de7e20cf579bb736c57b10372",
+      "bytes": 245341
     },
     "mobile-app/www/ml_data.js": {
-      "sha256": "f278c1cc2dbc935955de88f3394e1c798354d03090ad027c991c4cc67c5f5dfc",
-      "bytes": 105083
+      "sha256": "ae17f0fa4115a15e6be691d1bb04b79effda868f3f776283ddb194dbf7af089f",
+      "bytes": 142113
     },
     "mobile-app/www/data.js": {
-      "sha256": "9f710c28728ebc0266faba55aabf5fae6aa4bff54e0244c908891b46cc14f72e",
-      "bytes": 51887
+      "sha256": "10cd350be6ca6c0f9d1c0fdbd3b6a51a1648841521ad4441f7b74eeae594082b",
+      "bytes": 70292
+    },
+    "ml/models_10y/india_hybrid_lstm_gru_10y.pt": {
+      "sha256": "27e971afea598da964065a181a2f2b021c0fb5a9c5d6dea45a9bc9775bd6b420",
+      "bytes": 301823
+    },
+    "ml/models_10y/india_xgb_gw_1m.json": {
+      "sha256": "74410c8111558e3a9d6e5bb811c1c3e4cac62e174e662b057bf40c74e8ed2f4c",
+      "bytes": 1062794
+    },
+    "ml/models_10y/india_xgb_gw_1y.json": {
+      "sha256": "465c33aa8464fdee90149bb64cadb4ac1e855e10b70947d4434bbe31d9a5dd68",
+      "bytes": 1047910
+    },
+    "ml/models_10y/india_xgb_gw_2m.json": {
+      "sha256": "1f992161bdecdc12f2775c4bb9822fd2b8848d7a82da87091950d1240622aae3",
+      "bytes": 1052268
+    },
+    "ml/models_10y/india_xgb_gw_6m.json": {
+      "sha256": "6f8a9f92ca15cfe8ce6cbc002e9e11e7b291c5b68b3668bbfcc020d20ab9a80e",
+      "bytes": 1050214
+    },
+    "ml/models_10y/india_xgb_rain_1m.json": {
+      "sha256": "bd4a09764b11b8b40a3140ccac92baf5ddcec3bd78315d7f007b10ba69d59a95",
+      "bytes": 992570
+    },
+    "ml/models_10y/india_xgb_rain_1y.json": {
+      "sha256": "09e0aaf9ec8c5e53ad12174a84a4464b0a7706a37ecda01c170e627c3ae7def4",
+      "bytes": 999243
+    },
+    "ml/models_10y/india_xgb_rain_2m.json": {
+      "sha256": "f2bef84ec6887bd18116bd79e7df5d8d58d555c13e3c3f05e336dcdb424bd762",
+      "bytes": 1014882
+    },
+    "ml/models_10y/india_xgb_rain_6m.json": {
+      "sha256": "f7381c6760754b6f3cf831c1f533e387cd492ef05674f222369cffda0f5db4b8",
+      "bytes": 1017188
+    },
+    "ml/models_10y/india_xgb_res_1m.json": {
+      "sha256": "b55d38a3512c298017afcff8b4699ac09e3b311960f161f2c2269ab5b2f0bc35",
+      "bytes": 1042790
+    },
+    "ml/models_10y/india_xgb_res_1y.json": {
+      "sha256": "e903d4842c022087f1e233860b46d4fdd7727ab2db8f42bf2e6a5cee74a09186",
+      "bytes": 1025482
+    },
+    "ml/models_10y/india_xgb_res_2m.json": {
+      "sha256": "35b3b5ee30050b7ef8c8f3ee5652cb472953b2dfc706d1d34aac4c4445e8b34a",
+      "bytes": 1031724
+    },
+    "ml/models_10y/india_xgb_res_6m.json": {
+      "sha256": "fcf08db78482691a4986a43058acf4bae2d31432e2d1aa247bee43f12fd711e2",
+      "bytes": 1042174
+    },
+    "ml/models_10y/india_xgb_wqi_1m.json": {
+      "sha256": "846c66f00ff7a6baf65d96b8fdb6e137aa8cb6574cc614f48901dd7c5224e2b8",
+      "bytes": 999345
+    },
+    "ml/models_10y/india_xgb_wqi_1y.json": {
+      "sha256": "3cde3adca2d75f9d1898ab5960636227ad5e6521f279a20813494237202f872d",
+      "bytes": 1039155
+    },
+    "ml/models_10y/india_xgb_wqi_2m.json": {
+      "sha256": "40552b521235e66e0f0388319bc98ba41f89300d633d8e56ac9f9064583c8852",
+      "bytes": 1044433
+    },
+    "ml/models_10y/india_xgb_wqi_6m.json": {
+      "sha256": "51f945d539d980048864821fd30ee2bb38d8a49d11a7321ac1114bce845cd04a",
+      "bytes": 1043835
     },
     "ml/models_3y/fused_xgb_gw_1m.json": {
       "sha256": "1dc3eb5228843a276faf9860acac97e30c4ec742afbc7c326e58bc2bc09dadd4",

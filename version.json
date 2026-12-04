@@ -1,8 +1,8 @@
 {
-  "version": "1.149",
-  "version_code": 149,
+  "version": "1.166",
+  "version_code": 166,
   "apk_url": "https://github.com/gopidharavath43-55/aquatwin-ai/releases/latest/download/AquaTwin-AI.apk",
-  "notes": "\u2022 Expanded ~5.6 MB offline bundle with pre-cached Telangana/India satellite map tiles\n\u2022 Zero-buffer map zoom + persistent Chrome Service Worker cache\n\u2022 All 5 security layers locked & verified",
+  "notes": "\u2022 All-India 36 States & UTs (28 States + 8 UTs) Digital Twin\n\u2022 10-Year (120M: 7+3) GEE Satellite, Rainfall, Reservoir & Groundwater ML/DL models\n\u2022 Live 1-min GEE Telemetry Sync + Liquid Glass State Locate Pin Icons",
   "force": false,
-  "updated_at": "2026-11-26 19:07 IST"
+  "updated_at": "2026-12-04 10:52 IST"
 }

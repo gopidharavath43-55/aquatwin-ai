@@ -4,6 +4,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [
+    "ml/data_10y/india_water_10y.csv",
+    "ml/data_10y/india_groundwater_10y.csv",
+    "ml/data_10y/india_reservoirs_10y.csv",
+    "ml/data_10y/india_rainfall_10y.csv",
+    "ml/data_10y/india_master_10y.csv",
     "ml/data_3y/india_water_3y.csv",
     "ml/data_3y/india_groundwater_3y.csv",
     "ml/data_3y/india_reservoirs_3y.csv",
@@ -14,11 +19,12 @@ TARGETS = [
     "mobile-app/www/data.js",
 ]
 
-model_dir = ROOT / "ml" / "models_3y"
-if model_dir.exists():
-    for p in sorted(model_dir.glob("*")):
-        if p.is_file():
-            TARGETS.append(p.relative_to(ROOT).as_posix())
+for m_folder in ("models_10y", "models_3y"):
+    model_dir = ROOT / "ml" / m_folder
+    if model_dir.exists():
+        for p in sorted(model_dir.glob("*")):
+            if p.is_file():
+                TARGETS.append(p.relative_to(ROOT).as_posix())
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()

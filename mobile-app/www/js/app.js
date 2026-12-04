@@ -444,6 +444,7 @@
         rain_6m: num(r.rain_pred_6m, rainMm),
         rain_1y: num(r.rain_pred_1y, rainMm),
         hydro_stress: num(r.hydro_stress_index, 38.0),
+        annual_10y: Array.isArray(r.annual_10y) ? r.annual_10y : [],
         sync: ov && ov.date ? ('CSV ' + ov.date) : (r.last_satellite_sync || (window.AQUATWIN_ML_DATA && window.AQUATWIN_ML_DATA.last_satellite_sync) || 'Live')
       };
     });
@@ -1961,13 +1962,36 @@
       var stress = Number(d.hydro_stress || 46.0).toFixed(1);
       var driverPct = Number((window.AQUATWIN_ML_DATA && window.AQUATWIN_ML_DATA.rain_reservoir_6m_feature_share_pct) || 13.8).toFixed(1);
 
+      var histHtml = '';
+      if (Array.isArray(d.annual_10y) && d.annual_10y.length) {
+        var firstY = d.annual_10y[0];
+        var lastY = d.annual_10y[d.annual_10y.length - 1];
+        histHtml =
+          '<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.12);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:6px;">' +
+              '<span style="font-weight:700;color:#e2e8f0;">10-Year GEE Archive (7Y+3Y = 120M)</span>' +
+              '<span class="tabular" style="color:var(--ios-emerald);font-weight:700;">' + firstY.y + '–' + lastY.y + ' (' + d.annual_10y.length + ' yrs)</span>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;">' +
+              d.annual_10y.map(function (yr) {
+                return '<div style="flex:0 0 auto;min-width:74px;padding:6px 8px;border-radius:12px;background:rgba(8,22,34,0.62);border:1px solid rgba(255,255,255,0.14);font-size:10px;" class="tabular">' +
+                  '<div style="font-weight:800;color:#fff;">' + yr.y + '</div>' +
+                  '<div style="color:#38bdf8;">WQI ' + Number(yr.wqi).toFixed(1) + '</div>' +
+                  '<div style="color:var(--label-secondary);">GW ' + Number(yr.gw).toFixed(1) + 'm</div>' +
+                  '<div style="color:var(--label-secondary);">' + Math.round(yr.rain) + 'mm</div>' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+          '</div>';
+      }
+
       mmEl.innerHTML =
         '<div class="at-mm-head">' +
           '<div>' +
-            '<div class="at-mm-title">3-Year AI Forecast — ' + window.atEscapeHtml(d.district) + '</div>' +
-            '<div class="at-mm-sub">XGBoost + Hybrid LSTM-GRU &bull; Water &bull; GW &bull; Reservoirs &bull; Rainfall</div>' +
+            '<div class="at-mm-title">10-Year AI Forecast — ' + window.atEscapeHtml(d.district) + '</div>' +
+            '<div class="at-mm-sub">XGBoost + Hybrid LSTM-GRU (120M: 7+3Y) &bull; Water &bull; GW &bull; Reservoirs &bull; Rainfall</div>' +
           '</div>' +
-          '<span class="at-mm-badge"><span class="dash-dot" style="width:6px;height:6px;display:inline-block;"></span> Trained</span>' +
+          '<span class="at-mm-badge"><span class="dash-dot" style="width:6px;height:6px;display:inline-block;"></span> 10Y Trained</span>' +
         '</div>' +
         '<div class="at-mm-tabs">' +
           ['1m', '2m', '6m', '1y'].map(function (h) {
@@ -1988,7 +2012,8 @@
           '<tr><td>Reservoir %</td><td>' + d.res_pct.toFixed(1) + '%</td><td>' + d.res_1m.toFixed(1) + '%</td><td>' + d.res_2m.toFixed(1) + '%</td><td>' + d.res_6m.toFixed(1) + '%</td><td>' + d.res_1y.toFixed(1) + '%</td></tr>' +
           '<tr><td>Rainfall mm</td><td>' + d.rain.toFixed(1) + '</td><td>' + d.rain_1m.toFixed(1) + '</td><td>' + d.rain_2m.toFixed(1) + '</td><td>' + d.rain_6m.toFixed(1) + '</td><td>' + d.rain_1y.toFixed(1) + '</td></tr>' +
         '</tbody></table>' +
-        '<div class="at-mm-foot tabular"><span>Basin: ' + window.atEscapeHtml(d.river_basin) + ' &bull; Hydro Stress: ' + stress + '/100</span><span>Rain+Res +6M Driver: ' + driverPct + '%</span></div>';
+        '<div class="at-mm-foot tabular"><span>Basin: ' + window.atEscapeHtml(d.river_basin) + ' &bull; Hydro Stress: ' + stress + '/100</span><span>Rain+Res +6M Driver: ' + driverPct + '%</span></div>' +
+        histHtml;
     }
 
     var gwEl = document.getElementById('at-gw-card');
@@ -2260,7 +2285,7 @@
     var reportText =
       'AQUATWIN AI - INDIA WATER INTELLIGENCE REPORT\n' +
       'Generated: ' + new Date().toLocaleString() + '\n' +
-      'Data Source: Sentinel-2 GEE Satellite + 3Y LSTM/XGBoost\n' +
+      'Data Source: 10-Year (120M: 7+3) GEE Satellite + LSTM/XGBoost\n' +
       '----------------------------------------\n' +
       'States & UTs Monitored: ' + districts.length + '\n' +
       'State Avg WQI: ' + avg + ' / 100\n' +
