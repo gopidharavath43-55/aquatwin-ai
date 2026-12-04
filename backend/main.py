@@ -3,6 +3,7 @@ import logging
 import math
 import os
 from pathlib import Path
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,9 +17,21 @@ from slowapi.util import get_remote_address
 logger = logging.getLogger("aquatwin.security")
 IS_PROD = os.getenv("ENV", "development").lower() == "production"
 
+
+@asynccontextmanager
+async def lifespan(app_inst: FastAPI):
+    try:
+        from backend.gee_live import start_background_sync
+        start_background_sync()
+    except Exception as exc:
+        logger.warning("GEE live background sync init warning: %s", exc)
+    yield
+
+
 # 1. Disable public Swagger/OpenAPI docs in production
 app = FastAPI(
     title="AquaTwin AI Backend",
+    lifespan=lifespan,
     docs_url=None if IS_PROD else "/docs",
     redoc_url=None if IS_PROD else "/redoc",
     openapi_url=None if IS_PROD else "/openapi.json",
@@ -41,12 +54,15 @@ except Exception as _at_zt_err:
 
 # 2. Strict CORS allowlist (no wildcard "*")
 ALLOWED_ORIGINS = [
-    "https://www-gold-five.vercel.app",
     "https://aquatwin-ai.vercel.app",
     "https://localhost",
     "capacitor://localhost",
     "http://localhost",
+    "http://127.0.0.1:4173",
+    "http://localhost:4173",
     "http://127.0.0.1:5500",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
 ]
 app.add_middleware(
     CORSMiddleware,
@@ -134,7 +150,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 # 5. Strict input validation & numeric bounds
 class SimulationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    district: str = Field(..., min_length=2, max_length=60, pattern=r"^[A-Za-z0-9\s\-]+$")
+    district: str = Field(..., min_length=2, max_length=60, pattern=r"^[A-Za-z0-9\s\-&]+$")
     rainfall_change_pct: float = Field(0.0, ge=-50.0, le=50.0)
     temp_change_c: float = Field(0.0, ge=-3.0, le=5.0)
     pollution_load_pct: float = Field(0.0, ge=-30.0, le=50.0)
@@ -145,7 +161,11 @@ def find_csv():
     data_dirs = [BASE_DIR.parent / "data", BASE_DIR / "data"]
     for d in data_dirs:
         if d.exists():
-            for f in sorted(d.rglob("*.csv")):
+            candidates = sorted(d.rglob("*.csv"))
+            for f in candidates:
+                if "india" in f.name.lower():
+                    return f
+            for f in candidates:
                 if "telangana" in f.name.lower():
                     return f
     return None
@@ -237,25 +257,52 @@ def health(request: Request):
     return {"ok": True, "status": "online", "service": "AquaTwin AI FastAPI"}
 
 
+@app.get("/live-gee")
+@limiter.limit("60/minute")
+def get_live_gee(request: Request):
+    from backend.gee_live import get_live_snapshot
+    return get_live_snapshot()
+
+
+@app.post("/gee/sync-now")
+@limiter.limit("15/minute")
+def trigger_live_gee_sync(request: Request):
+    from backend.gee_live import sync_live_gee_once
+    return sync_live_gee_once()
+
+
+@app.get("/states")
 @app.get("/districts")
 @limiter.limit("30/minute")
 def get_districts(request: Request):
-    records = load_all_districts()
+    from backend.gee_live import get_live_snapshot
+    snap = get_live_snapshot()
+    records = snap.get("states") or load_all_districts()
     if not records:
-        raise HTTPException(status_code=503, detail="District data temporarily unavailable.")
-    return {"ok": True, "count": len(records), "districts": records}
+        raise HTTPException(status_code=503, detail="State data temporarily unavailable.")
+    return {
+        "ok": True,
+        "count": len(records),
+        "sync_count": snap.get("sync_count", 0),
+        "last_sync_ist": snap.get("last_sync_ist"),
+        "next_sync_in_sec": snap.get("next_sync_in_sec", 60),
+        "datasets": snap.get("datasets", {}),
+        "states": records,
+        "districts": records,
+    }
 
 
 @app.post("/simulate")
 @limiter.limit("20/minute")
 def simulate_digital_twin(request: Request, req: SimulationRequest):
     records = load_all_districts()
+    req_key = req.district.strip().lower()
     target = next(
-        (d for d in records if str(d.get("district", "")).lower() == req.district.strip().lower()),
+        (d for d in records if str(d.get("state") or d.get("district") or "").lower() == req_key),
         None,
     )
     if not target:
-        raise HTTPException(status_code=404, detail="Requested district was not found.")
+        raise HTTPException(status_code=404, detail="Requested state/UT was not found.")
 
     base_turb = target.get("turbidity_index") or 1.05
     base_water = target.get("water_coverage_pct") or 1.5
@@ -313,7 +360,7 @@ import json as _cloud_json
 import os as _cloud_os
 import re as _cloud_re
 
-_CLOUD_DISTRICT_RE = _cloud_re.compile(r"^[A-Za-z0-9\s\-]{2,40}$")
+_CLOUD_DISTRICT_RE = _cloud_re.compile(r"^[A-Za-z0-9\s\-&]{2,64}$")
 _CLOUD_TOKEN = _cloud_os.environ.get("AQUATWIN_CLIENT_TOKEN", "aquatwin-v1")
 
 @app.get("/forecast/{district}")
@@ -323,7 +370,7 @@ def cloud_multimodal_forecast(district: str, request: Request):
         raise HTTPException(status_code=403, detail="Valid X-App-Client header required.")
     clean = district.strip()
     if not _CLOUD_DISTRICT_RE.match(clean):
-        raise HTTPException(status_code=400, detail="Invalid district name.")
+        raise HTTPException(status_code=400, detail="Invalid state/UT name.")
 
     pred_file = BASE_DIR.parent / "ml" / "ml_predictions.json"
     if not pred_file.exists():
@@ -331,10 +378,12 @@ def cloud_multimodal_forecast(district: str, request: Request):
 
     bundle = _cloud_json.loads(pred_file.read_text(encoding="utf-8"))
     key = clean.lower()
-    for item in bundle.get("districts", []):
-        if str(item.get("district", "")).lower() == key:
+    for item in (bundle.get("states") or bundle.get("districts") or []):
+        item_name = str(item.get("state") or item.get("district") or "")
+        if item_name.lower() == key:
             return {
                 "ok": True,
+                "state": item.get("state") or item["district"],
                 "district": item["district"],
                 "model_version": bundle.get("model_version", "AquaTwin-3Y-MultiModal-v2"),
                 "trained_window": bundle.get("trained_window", "36 months"),

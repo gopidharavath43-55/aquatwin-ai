@@ -1,8 +1,9 @@
-const APP_CACHE = 'aquatwin-ios27-liquid-v5';
-const TILE_CACHE = 'aquatwin-tiles-v12';
+const APP_CACHE = 'aquatwin-ios27-liquid-v13';
+const TILE_CACHE = 'aquatwin-tiles-v14';
 const MAX_TILES = 4000;
 const BLANK_TILE_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 const IS_LOCAL_HTTP = self.location.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/i.test(self.location.hostname);
+let tileWriteCount = 0;
 
 function blankTileResponse() {
   const bin = atob(BLANK_TILE_B64);
@@ -25,6 +26,10 @@ self.addEventListener('install', (e) => {
         './data.js',
         './ml_data.js',
         './ml_predictions.json',
+        './tiles/manifest.js',
+        './vendor/leaflet.css',
+        './vendor/leaflet.js',
+        './vendor/chart.umd.min.js',
         './icon.png',
         './fonts/InterVariable.woff2',
         './appfont.woff2'
@@ -57,7 +62,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  if (url.hostname.includes('arcgisonline.com') || url.hostname.includes('openstreetmap.org')) {
+  if (url.pathname.includes('/tiles/') || url.hostname.includes('arcgisonline.com') || url.hostname.includes('openstreetmap.org')) {
     e.respondWith(
       caches.open(TILE_CACHE).then(async (cache) => {
         const hit = await cache.match(req);
@@ -66,9 +71,12 @@ self.addEventListener('fetch', (e) => {
           const resp = await fetch(req);
           if (resp && (resp.ok || resp.type === 'opaque')) {
             cache.put(req, resp.clone());
-            cache.keys().then((ks) => {
-              if (ks.length > MAX_TILES) ks.slice(0, ks.length - MAX_TILES).forEach((k) => cache.delete(k));
-            });
+            tileWriteCount++;
+            if (tileWriteCount % 40 === 0) {
+              cache.keys().then((ks) => {
+                if (ks.length > MAX_TILES) ks.slice(0, ks.length - MAX_TILES).forEach((k) => cache.delete(k));
+              });
+            }
           }
           return resp;
         } catch (err) {
@@ -79,16 +87,30 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  if (url.origin === self.location.origin || url.hostname.includes('unpkg.com') || url.hostname.includes('jsdelivr.net')) {
+  if (url.origin === self.location.origin) {
+    const isHtml = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html');
+    if (isHtml) {
+      e.respondWith(
+        fetch(req).then((resp) => {
+          if (resp && resp.ok) {
+            caches.open(APP_CACHE).then((c) => c.put(req, resp.clone())).catch(() => {});
+          }
+          return resp;
+        }).catch(() => caches.match(req, { ignoreSearch: true }))
+      );
+      return;
+    }
+
     e.respondWith(
       caches.open(APP_CACHE).then(async (cache) => {
+        const cached = await cache.match(req) || await cache.match(req, { ignoreSearch: true });
+        if (cached) return cached;
         try {
-          const resp = await fetch(req, { cache: 'no-cache' });
+          const resp = await fetch(req);
           if (resp && (resp.ok || resp.type === 'opaque')) cache.put(req, resp.clone());
           return resp;
         } catch (err) {
-          const cached = await cache.match(req, { ignoreSearch: true });
-          return cached || Response.error();
+          return Response.error();
         }
       })
     );

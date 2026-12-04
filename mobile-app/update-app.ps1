@@ -44,6 +44,16 @@ $html     = [regex]::Replace($html, 'window\.AQUATWIN_VERSION\s*=\s*"[^"]+"', "w
 
 if (-not (Test-Path "www")) { New-Item -ItemType Directory -Path "www" | Out-Null }
 Copy-Item $htmlPath "www\index.html" -Force
+foreach ($dir in @("js", "styles", "vendor", "fonts", "tiles")) {
+  if (Test-Path $dir) {
+    $dstDir = Join-Path "www" $dir
+    if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Path $dstDir | Out-Null }
+    Copy-Item "$dir\*" $dstDir -Recurse -Force
+  }
+}
+foreach ($file in @("aquatwin_assistant.js", "sw.js", "data.js", "ml_data.js", "ml_predictions.json", "icon.png", "appfont.woff2", "vercel.json")) {
+  if (Test-Path $file) { Copy-Item $file (Join-Path "www" $file) -Force }
+}
 
 npx cap sync android
 if ($LASTEXITCODE -ne 0) { throw "Capacitor sync failed." }

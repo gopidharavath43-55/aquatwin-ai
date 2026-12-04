@@ -4,13 +4,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [
-    "ml/data_3y/water_3y.csv",
-    "ml/data_3y/groundwater_3y.csv",
-    "ml/data_3y/reservoirs_3y.csv",
-    "ml/data_3y/rainfall_3y.csv",
-    "ml/data_3y/telangana_master_3y.csv",
+    "ml/data_3y/india_water_3y.csv",
+    "ml/data_3y/india_groundwater_3y.csv",
+    "ml/data_3y/india_reservoirs_3y.csv",
+    "ml/data_3y/india_rainfall_3y.csv",
+    "ml/data_3y/india_master_3y.csv",
     "ml/ml_predictions.json",
     "mobile-app/www/ml_data.js",
+    "mobile-app/www/data.js",
 ]
 
 model_dir = ROOT / "ml" / "models_3y"

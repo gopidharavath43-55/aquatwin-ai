@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-glass-mode="default">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0A0A0C" />
+  <meta name="theme-color" content="#0d222c" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,223 +11,226 @@
 
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
-  <link rel="preconnect" href="https://unpkg.com" crossorigin />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="./styles/liquid-glass.css?v=152" />
+  <link rel="stylesheet" href="./vendor/leaflet.css" />
+  <link rel="stylesheet" href="./styles/liquid-glass.css?v=165" />
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
-  <script src="./data.js"></script>
-  <script src="./ml_data.js"></script>
+  <script>window.AQUATWIN_VERSION = "1.164";</script>
+  <script defer src="./vendor/leaflet.js"></script>
+  <script defer src="./vendor/chart.umd.min.js"></script>
+  <script defer src="./tiles/manifest.js"></script>
+  <script defer src="./data.js"></script>
+  <script defer src="./ml_data.js"></script>
+  <script defer src="./js/app.js?v=165"></script>
+  <script defer src="./aquatwin_assistant.js?v=165"></script>
 </head>
-<body>
+<body class="at-glass-mode-regular">
   <div id="app-shell">
-    <!-- Living Apple Liquid Ambient Canvas refracted behind all Liquid Glass views -->
+    <!-- Deep Teal-Emerald Ambient Backdrop + Specular Highlights (60/120fps Hardware Composite) -->
     <div id="at-ambient-mesh" aria-hidden="true"></div>
 
-    <main>
-      <!-- ================================================================
-           VIEW 1: HOME / OVERVIEW (Universal Apple Liquid Glass)
-           ================================================================ -->
-      <section id="view-dash" class="view" aria-label="Overview">
-        <header class="lg-sticky-bar lg-regular">
-          <div class="at-hdr-brand">
-            <h1>AquaTwin AI</h1>
-            <p id="dash-sync-subtitle">Telangana Digital Twin &bull; 33 Districts</p>
-          </div>
-          <div class="at-hdr-actions">
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-data-import="1" aria-label="Import and Merge Data" title="Import CSV Data">
-              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            </button>
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-alerts="1" aria-label="Water Risk Alerts" title="Alerts">
-              <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <span class="at-alert-badge" data-alert-badge="1">0</span>
-            </button>
-            <button type="button" class="at-glass-icon-btn lg-press" id="at-history-btn" data-open-history="1" aria-label="Saved AI History" title="AI History">
-              <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
-            </button>
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-appearance="1" aria-label="Liquid Glass Settings" title="Settings">
-              <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-            </button>
-          </div>
-        </header>
+    <!-- Global iOS 26 Liquid Glass Fixed Header (Shared Across Home, States, Map, AI Twin) -->
+    <header id="at-top-header" class="lg-regular">
+      <div class="at-hdr-left">
+        <span id="at-hdr-drop" class="at-hdr-drop lg-clear" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.4c-.35.42-6.5 7.9-6.5 12.1a6.5 6.5 0 0 0 13 0c0-4.2-6.15-11.68-6.5-12.1z"/>
+          </svg>
+        </span>
+        <h1 class="at-hdr-title">AquaTwin AI</h1>
+      </div>
+      <div class="at-hdr-right">
+        <button type="button" class="lg-clear lg-press" id="at-history-btn" data-open-history="1" aria-label="Query History">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.2 2"/>
+          </svg>
+          <span>History</span>
+          <span class="at-h-badge tabular" id="at-h-badge">0</span>
+        </button>
+      </div>
+    </header>
 
-        <div class="view-body">
-          <!-- Hero Overview Liquid Glass Card -->
-          <div class="ios-card dash-hero" id="at-overview-card">
-            <div class="dash-hero-top">
-              <div>
-                <div class="dash-controls-row">
-                  <div class="dash-pill"><span class="dash-dot"></span>Digital Twin Live</div>
-                  <button type="button" id="at-demo-toggle" class="lg-press" aria-label="Toggle Demo Mode">
-                    <span class="at-demo-lbl">Demo</span>
-                    <span class="at-demo-track"><span class="at-demo-knob"></span></span>
-                  </button>
-                </div>
-                <h2>AquaTwin Overview</h2>
-                <p id="dash-sub">Live Digital Twin Sync</p>
+    <main id="at-main">
+      <!-- ==================== VIEW 1: HOME (DEFAULT ACTIVE) ==================== -->
+      <section id="view-dash" class="view active" aria-label="Home Overview">
+        <!-- 1. AquaTwin Overview Hero Card (Image 1 Exact Match) -->
+        <div class="ios-card dash-hero lg-panel" id="at-overview-card">
+          <div class="at-ov-top">
+            <div class="at-ov-meta">
+              <div class="dash-pill lg-chip">
+                <span class="dash-dot" id="at-live-dot"></span>
+                <span id="at-live-label">Digital Twin Live</span>
               </div>
-              <div class="dash-ring">
-                <svg viewBox="0 0 84 84">
-                  <circle cx="42" cy="42" r="35" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7"></circle>
-                  <circle id="dash-arc" cx="42" cy="42" r="35" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="219.9" stroke-dashoffset="55"></circle>
+              <h2 class="dash-overview-title">AquaTwin Overview</h2>
+              <p id="dash-sub">Live Digital Twin Sync</p>
+            </div>
+
+            <button type="button" id="at-demo-toggle" class="lg-press" aria-label="Toggle Demo Mode" aria-pressed="false">
+              <span class="at-demo-lbl">Demo</span>
+              <span class="at-demo-track">
+                <span class="at-demo-ripple"></span>
+                <span class="at-demo-knob"></span>
+              </span>
+            </button>
+
+            <div class="dash-ring" aria-label="India Water Health Gauge">
+              <svg viewBox="0 0 84 84" aria-hidden="true">
+                <circle class="dash-ring-bg" cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="7.5" />
+                <circle id="dash-arc" cx="42" cy="42" r="34" fill="none" stroke="#00d4ff" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="54" transform="rotate(-90 42 42)" />
+                <polygon id="dash-ring-arrow" points="42,2 37.5,9.5 46.5,9.5" fill="#ef4444" />
+              </svg>
+              <div class="dash-ring-val">
+                <span id="dash-score" class="tabular">--</span>
+                <svg class="dash-ring-wave" width="22" height="10" viewBox="0 0 28 12" fill="none" aria-hidden="true">
+                  <path d="M2 7c4-5 8-5 12 0s8 5 12 0" stroke="#34d399" stroke-width="2.2" stroke-linecap="round"/>
                 </svg>
-                <div class="dash-ring-val">
-                  <span id="dash-score" class="tabular">--</span>
-                  <small id="dash-ring-lbl">HEALTH</small>
-                </div>
-              </div>
-            </div>
-            <div class="at-top-livebar" id="at-top-livebar">
-              <div class="at-top-livebar-head">
-                <span id="at-bar-left">Telangana Avg (33 Districts)</span>
-                <b id="at-bar-pct" class="tabular">--%</b>
-              </div>
-              <div class="at-top-livebar-track">
-                <div class="at-top-livebar-fill" id="at-bar-fill" style="width:74%;background:#FFFFFF;"></div>
               </div>
             </div>
           </div>
 
-          <!-- KPI Tiles (Liquid Glass) -->
-          <div class="dash-grid" id="dash-kpis">
-            <div class="dash-tile"><small>Avg AI WQI</small><strong class="tabular" id="dash-kpi-wqi" style="color:#FFFFFF">--</strong></div>
-            <div class="dash-tile"><small>Safe Districts</small><strong class="tabular" id="dash-kpi-safe" style="color:var(--ios-mint)">--</strong></div>
-            <div class="dash-tile"><small>Moderate Risk</small><strong class="tabular" id="dash-kpi-mod" style="color:var(--ios-amber)">--</strong></div>
-            <div class="dash-tile"><small>High Turbidity</small><strong class="tabular" id="dash-kpi-high" style="color:var(--ios-coral)">--</strong></div>
-          </div>
-
-          <!-- State AI Optimization Insights Card -->
-          <div class="ios-card" id="dash-ai-summary-card">
-            <div class="dash-sec-title">
-              <span>AI Optimization Insights (33 Districts)</span>
-              <button type="button" id="dash-ask-best" style="background:none;border:none;color:var(--ios-pearl);font-size:12px;font-weight:600;">Ask AI ↗</button>
+          <div class="at-top-livebar" id="at-top-livebar">
+            <div class="at-top-livebar-head">
+              <span id="at-bar-left">India Avg (36 States &amp; UTs) • Tap Demo: OFF to play live</span>
+              <b id="at-bar-pct" class="tabular">--%</b>
             </div>
-            <div id="dash-ai-insights" class="ai-rec-list"></div>
-          </div>
-
-          <!-- Stress Distribution -->
-          <div class="ios-card">
-            <div class="dash-sec-title">
-              <span>Water Stress Distribution</span>
-              <span id="dash-total" class="tabular" style="color:var(--label-secondary);font-size:12px;">33 Districts</span>
+            <div class="at-top-livebar-track">
+              <div class="at-top-livebar-fill" id="at-bar-fill" style="width:74%;"></div>
             </div>
-            <div class="dash-bar">
-              <span id="bar-safe" style="background:var(--ios-mint);width:50%"></span>
-              <span id="bar-mod" style="background:var(--ios-amber);width:30%"></span>
-              <span id="bar-crit" style="background:var(--ios-coral);width:20%"></span>
-            </div>
-            <div class="dash-leg">
-              <span id="leg-safe" class="tabular">Normal: 0</span>
-              <span id="leg-mod" class="tabular">Low Water: 0</span>
-              <span id="leg-crit" class="tabular">High Turb: 0</span>
+            <div class="at-gee-live-strip">
+              <button type="button" id="at-gee-live-pill" class="lg-press" title="Tap to force instant Google Earth Engine refresh">
+                <span class="at-gee-dot"></span>
+                <span id="at-gee-pill-txt">GEE 1-Min Live • Connecting...</span>
+              </button>
+              <span id="at-gee-scene-stamp" class="tabular" style="font-size:10.5px;color:var(--label-secondary);">S2 + GPM + GFS</span>
             </div>
           </div>
+        </div>
 
-          <!-- Priority Watchlist -->
-          <div class="ios-card" id="at-watchlist-card">
-            <div class="dash-sec-title">
-              <span>Priority Watchlist</span>
-              <button type="button" id="dash-see-all" style="background:none;border:none;color:var(--ios-pearl);font-size:12.5px;font-weight:600;">See All</button>
-            </div>
-            <div id="dash-watch"></div>
+        <!-- 2. 2x2 KPI Grid (Exact Screenshot Labels: Avg AI WQI, Normal, High Turbidity, Low Water) -->
+        <div class="dash-grid" id="dash-kpis">
+          <div class="dash-tile lg-panel">
+            <small>Avg AI WQI</small>
+            <strong class="tabular" id="dash-kpi-wqi">-</strong>
           </div>
-
-          <!-- Real-Time 33-District Health Feed -->
-          <div class="ios-card" id="at-rt-panel">
-            <div class="dash-sec-title">
-              <span>Real-Time District Health (%)</span>
-              <span id="at-rt-ticker-pct" class="tabular" style="color:#FFFFFF;font-size:12px;">--%</span>
-            </div>
-            <p id="at-rt-sub" style="font-size:11.5px;color:var(--label-secondary);margin-bottom:10px;">Tap any district to inspect live telemetry</p>
-            <div class="at-rt-list" id="at-rt-list"></div>
+          <div class="dash-tile lg-panel">
+            <small>Normal</small>
+            <strong class="tabular" id="dash-kpi-safe">-</strong>
           </div>
+          <div class="dash-tile lg-panel">
+            <small class="lbl-red">High Turbidity</small>
+            <strong class="tabular" id="dash-kpi-high">-</strong>
+          </div>
+          <div class="dash-tile lg-panel">
+            <small>Low Water</small>
+            <strong class="tabular" id="dash-kpi-mod">-</strong>
+          </div>
+        </div>
 
-          <!-- Quick Actions -->
-          <div class="at-sheet-actions">
-            <button type="button" class="at-btn-ios-primary lg-press" id="dash-go-map">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-              Apple Maps Twin
-            </button>
-            <button type="button" class="at-btn-ios-secondary lg-press" id="dash-go-sim">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-              AI Twin Simulator
-            </button>
+        <!-- 3. Water Stress Distribution -->
+        <div class="ios-card dash-sec lg-panel">
+          <div class="dash-sec-title">
+            <span>Water Stress Distribution</span>
+            <span id="dash-total" class="tabular at-cyan-txt">36 States &amp; UTs</span>
+          </div>
+          <div class="dash-bar">
+            <span id="bar-safe" style="background:#22c55e;width:60%"></span>
+            <span id="bar-crit" style="background:#f59e0b;width:36%"></span>
+            <span id="bar-mod" style="background:#ef4444;width:4%"></span>
+          </div>
+          <div class="dash-leg">
+            <span id="leg-safe" class="tabular" style="color:#34d399;">Normal: 0</span>
+            <span id="leg-crit" class="tabular" style="color:#fbbf24;">High Turbidity: 0</span>
+            <span id="leg-mod" class="tabular" style="color:#f87171;">Low Water: 0</span>
+          </div>
+        </div>
+
+        <!-- 4. Priority Watchlist -->
+        <div class="ios-card dash-sec lg-panel" id="at-watchlist-card">
+          <div class="dash-sec-title">
+            <span>Priority Watchlist</span>
+            <button type="button" id="dash-see-all" class="at-link-btn">See All</button>
+          </div>
+          <div id="dash-watch"></div>
+        </div>
+
+        <!-- 5. Real-Time State Health (%) -->
+        <div class="ios-card lg-panel" id="at-rt-panel">
+          <div class="at-rt-title">Real-Time State Health (%)</div>
+          <div class="at-rt-sub" id="at-rt-sub">All 36 States &amp; UTs • India Avg: --% • Turn Demo ON to auto-play</div>
+          <div class="at-rt-ticker" id="at-rt-ticker-btn" role="button" tabindex="0">
+            <span id="at-rt-ticker-left">❚❚ Demo OFF • India Overview</span>
+            <span id="at-rt-ticker-pct" class="tabular"></span>
+          </div>
+          <div class="at-rt-list" id="at-rt-list"></div>
+        </div>
+
+        <!-- 6. Below-the-fold Utility Strip (AI Insights, Alerts, Data Import, Report, Glass Settings) -->
+        <div class="ios-card lg-panel" id="dash-ai-summary-card">
+          <div class="dash-sec-title">
+            <span>India AI Insights</span>
+            <button type="button" id="dash-ask-best" class="at-link-btn">Ask AI Plan</button>
+          </div>
+          <div id="dash-ai-insights" class="ai-rec-list"></div>
+          <div class="at-home-tools">
+            <button type="button" class="at-tool-pill lg-clear lg-press" data-open-alerts="1">Alerts <span id="at-alert-cnt-home" class="tabular"></span></button>
+            <button type="button" class="at-tool-pill lg-clear lg-press" data-open-import="1">Import CSV</button>
+            <button type="button" class="at-tool-pill lg-clear lg-press" id="at-btn-rep-home">Export Report</button>
+            <button type="button" class="at-tool-pill lg-clear lg-press" data-open-popover="1">Glass / Offline</button>
           </div>
         </div>
       </section>
 
-      <!-- ================================================================
-           VIEW 2: DISTRICTS LIST (Universal Liquid Glass)
-           ================================================================ -->
-      <section id="view-list" class="view" aria-label="Districts">
-        <header class="lg-sticky-bar lg-regular">
-          <div class="at-hdr-brand">
-            <h1>Districts</h1>
-            <p>Telangana Basin Monitoring &bull; 33 Districts</p>
-          </div>
-          <div class="at-hdr-actions">
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-data-import="1" aria-label="Import and Merge CSV Data">
-              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            </button>
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-alerts="1" aria-label="Water Risk Alerts">
-              <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <span class="at-alert-badge" data-alert-badge="1">0</span>
-            </button>
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-appearance="1" aria-label="Liquid Glass Appearance">
-              <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-            </button>
-          </div>
-        </header>
+      <!-- ==================== VIEW 2: STATES & UTs ==================== -->
+      <section id="view-list" class="view" aria-label="States and UTs Directory">
+        <div class="stats">
+          <div class="stat-card lg-panel"><span>Avg AI WQI</span><h2 id="avgWqi" class="tabular" style="color:#38bdf8">-</h2></div>
+          <div class="stat-card lg-panel"><span>Normal</span><h2 id="normalCount" class="tabular" style="color:#22c55e">-</h2></div>
+          <div class="stat-card lg-panel"><span style="color:#f87171;">High Turbidity</span><h2 id="highCount" class="tabular" style="color:#ef4444">-</h2></div>
+          <div class="stat-card lg-panel"><span>Low Water</span><h2 id="lowCount" class="tabular" style="color:#f59e0b">-</h2></div>
+        </div>
 
-        <div class="view-body">
-          <div class="stats">
-            <div class="stat-card"><span>Avg AI WQI</span><h2 id="avgWqi" class="tabular" style="color:#FFFFFF">-</h2></div>
-            <div class="stat-card"><span>Normal</span><h2 id="normalCount" class="tabular" style="color:var(--ios-mint)">-</h2></div>
-            <div class="stat-card"><span>High Turbidity</span><h2 id="highCount" class="tabular" style="color:var(--ios-coral)">-</h2></div>
-            <div class="stat-card"><span>Low Water</span><h2 id="lowCount" class="tabular" style="color:var(--ios-amber)">-</h2></div>
-          </div>
-
-          <div class="search-bar">
-            <input id="searchBox" type="text" placeholder="Search Telangana district..." aria-label="Search Telangana district" />
+        <div class="search-bar">
+          <input id="searchBox" class="lg-input" type="text" placeholder="Search Indian state or UT..." aria-label="Search Indian state or UT" />
+          <div class="at-status-filter-wrap lg-input">
+            <span id="at-status-label">All</span>
+            <svg class="at-sel-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
             <select id="statusFilter" aria-label="Filter by status">
-              <option value="ALL">All Status</option>
+              <option value="ALL">All</option>
               <option value="Normal">Normal</option>
               <option value="High Turbidity">High Turb</option>
               <option value="Low Water">Low Water</option>
             </select>
           </div>
-
-          <div id="districtList" class="list"></div>
         </div>
+
+        <div id="districtList" class="list"></div>
       </section>
 
-      <!-- ================================================================
-           VIEW 3: APPLE MAPS-STYLE FULL-BLEED 100dvh CANVAS + 3-DETENT SHEET
-           ================================================================ -->
-      <section id="view-map" class="view active" aria-label="Apple Maps Satellite View">
+      <!-- ==================== VIEW 3: FULL-SCREEN MAP + HUD + 3-DETENT SHEET ==================== -->
+      <section id="view-map" class="view" aria-label="Apple Maps Satellite View">
         <div class="at-map-offline-fallback" aria-hidden="true"></div>
         <div id="map"></div>
 
-        <!-- Clear Liquid Glass Floating HUD -->
+        <!-- Clear Liquid Glass Floating HUD (State Pill + Layers/Alerts/Settings + Zoom/Locate) -->
         <div class="at-map-hud-top">
-          <button type="button" id="at-map-district-pill" class="at-district-pill lg-clear lg-press" aria-label="Select District">
+          <button type="button" id="at-map-district-pill" class="at-district-pill lg-clear lg-press" aria-label="Select State or UT">
             <span class="at-status-dot" id="at-map-dot" style="color:var(--ios-mint);background:var(--ios-mint)"></span>
-            <span class="at-pill-title" id="at-map-pill-name">Hyderabad</span>
-            <span class="at-pill-wqi tabular" id="at-map-pill-wqi">57.3</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.92;flex-shrink:0" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span class="at-pill-title" id="at-map-pill-name">Telangana</span>
+            <span class="at-pill-wqi tabular" id="at-map-pill-wqi">91.7</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.85;flex-shrink:0"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
 
           <div class="at-map-tools-col">
             <div class="at-map-tools-row">
-              <button type="button" id="at-sat-toggle-btn" class="at-glass-icon-btn lg-clear lg-press" aria-label="Cycle Apple Maps Mode (Satellite, Explore, Dark)" title="Map Mode">
+              <button type="button" id="at-sat-toggle-btn" class="at-glass-icon-btn lg-clear lg-press" aria-label="Cycle Map Mode (Satellite, Map View, Dark)" title="Map Mode">
                 <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
               </button>
               <button type="button" id="at-btn-alerts" class="at-glass-icon-btn lg-clear lg-press" data-open-alerts="1" aria-label="Water Risk Alerts" title="Alerts">
                 <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                <span class="at-alert-badge" id="at-alert-cnt" data-alert-badge="1">0</span>
+                <span class="at-alert-badge tabular" id="at-alert-cnt" data-alert-badge="1">0</span>
               </button>
               <button type="button" id="at-btn-appearance" class="at-glass-icon-btn lg-clear lg-press" data-open-appearance="1" aria-label="Liquid Glass Settings and Map Styles" title="Settings">
                 <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
@@ -242,32 +245,37 @@
               <button type="button" id="at-map-zoom-out" class="lg-press" aria-label="Zoom Out" title="Zoom Out">
                 <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
-              <button type="button" id="at-map-recenter" class="lg-press" aria-label="Recenter Telangana" title="Recenter Telangana">
-                <svg viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+              <button type="button" id="at-map-recenter" class="lg-press" aria-label="Locate All India" title="Locate All 36 States &amp; UTs">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
               </button>
             </div>
           </div>
         </div>
 
         <!-- Apple Maps-Style 3-Detent Draggable Bottom Sheet -->
-        <aside id="at-map-sheet" class="lg-regular" data-detent="half" aria-label="District Water Telemetry Sheet">
+        <aside id="at-map-sheet" class="lg-regular" data-detent="half" aria-label="State Water Telemetry Sheet">
           <div class="at-sheet-handle-zone" id="at-sheet-drag-handle">
             <div class="at-grabber" aria-hidden="true"></div>
             <div class="at-sheet-header-row">
               <div>
-                <div class="at-sheet-dist-title" id="sheet-dist-name">Hyderabad</div>
+                <div class="at-sheet-dist-title" id="sheet-dist-name">Telangana</div>
                 <div class="at-sheet-dist-sub" id="sheet-dist-sub">
-                  <span class="at-st-medium">Moderate Risk</span>
+                  <span>Normal</span>
                   <span>&bull;</span>
-                  <span class="tabular">Krishna Basin</span>
+                  <span class="tabular">Godavari-Krishna</span>
                 </div>
               </div>
-              <button type="button" class="at-sheet-detent-btn lg-press" id="at-sheet-cycle-btn" aria-label="Toggle Sheet Height">Expand</button>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="at-locate-mini lg-press" id="at-sheet-locate-btn" aria-label="Locate Selected State Pin" title="Zoom to State Pin">
+                  <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span>Locate</span>
+                </button>
+                <button type="button" class="at-sheet-detent-btn lg-press" id="at-sheet-cycle-btn" aria-label="Toggle Sheet Height">Expand</button>
+              </div>
             </div>
           </div>
 
           <div class="at-sheet-scroll" id="at-sheet-scroll">
-            <!-- 4 Tabular Telemetry Pills -->
             <div class="at-telemetry-4">
               <div class="at-t-pill"><small>Live WQI</small><strong id="sheet-wqi" class="tabular">--</strong></div>
               <div class="at-t-pill"><small>Turbidity</small><strong id="sheet-turb" class="tabular">--</strong></div>
@@ -275,7 +283,6 @@
               <div class="at-t-pill"><small>Reservoir</small><strong id="sheet-res" class="tabular">--</strong></div>
             </div>
 
-            <!-- 1M / 2M / 6M / 1Y Segmented Control -->
             <div class="at-seg-control" id="sheet-horizon-segs" role="tablist" aria-label="Forecast Horizon">
               <div class="at-seg-thumb" id="sheet-seg-thumb"></div>
               <button type="button" class="at-seg-btn" data-horizon="1m" role="tab">1M</button>
@@ -284,41 +291,36 @@
               <button type="button" class="at-seg-btn" data-horizon="1y" role="tab">1Y</button>
             </div>
 
-            <!-- Forecast Chart Card -->
             <div class="ios-card" style="padding:12px 14px;">
               <div class="dash-sec-title" style="margin-bottom:6px;">
                 <span id="sheet-chart-title">ML Forecast Trajectory (+6M)</span>
                 <span id="sheet-chart-val" class="tabular" style="color:#FFFFFF;font-size:13px;">-- / 100</span>
               </div>
-              <div class="chart-box" style="height:128px;">
+              <div class="chart-box" style="height:132px;">
                 <canvas id="sheetForecastChart"></canvas>
               </div>
             </div>
 
-            <!-- Multi-Modal Forecast Breakdown -->
-            <div class="ios-card">
+            <div class="ios-card" id="sheet-mm-card">
               <div class="dash-sec-title">
                 <span>Multi-Modal Forecast</span>
-                <span id="sheet-mm-badge" class="tabular" style="font-size:11px;color:var(--ios-mint);">36M Trained</span>
+                <span id="sheet-mm-badge" class="tabular" style="font-size:11px;color:var(--ios-emerald);">36M Trained</span>
               </div>
               <div class="at-mm-grid" id="sheet-mm-grid"></div>
               <table class="at-mm-table" id="sheet-mm-table"></table>
             </div>
 
-            <!-- Groundwater & Reservoir Cards -->
             <div class="ios-card" id="sheet-gw-box"></div>
             <div class="ios-card" id="sheet-res-box"></div>
 
-            <!-- Rich 33-District Multi-Modal AI Recommendation Card -->
-            <div class="ios-card">
+            <div class="ios-card" id="sheet-rec-card">
               <div class="dash-sec-title" style="margin-bottom:8px;">
                 <span>AI Recommendations</span>
-                <span id="sheet-rec-badge" class="tabular" style="font-size:11px;color:var(--ios-mint);">33-District Engine</span>
+                <span id="sheet-rec-badge" class="tabular" style="font-size:11px;color:var(--ios-emerald);">36-State Engine</span>
               </div>
               <div id="sheet-ai-rec" class="ai-rec-list"></div>
             </div>
 
-            <!-- Action Buttons -->
             <div class="at-sheet-actions">
               <button type="button" class="at-btn-ios-primary lg-press" id="sheet-open-sim">Simulate Scenario</button>
               <button type="button" class="at-btn-ios-secondary lg-press" id="sheet-ask-ai">Ask AI Analyst</button>
@@ -327,223 +329,207 @@
         </aside>
       </section>
 
-      <!-- ================================================================
-           VIEW 4: AI TWIN SIMULATOR & 3-YEAR FORECASTS (Universal Liquid Glass)
-           ================================================================ -->
+      <!-- ==================== VIEW 4: AI TWIN ==================== -->
       <section id="view-sim" class="view" aria-label="AI Twin Simulator">
-        <header class="lg-sticky-bar lg-regular">
-          <div class="at-hdr-brand">
-            <h1>AI Twin</h1>
-            <p>What-If Simulation &amp; 33-District Optimization</p>
-          </div>
-          <div class="at-hdr-actions">
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-data-import="1" aria-label="Import CSV Data">
-              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            </button>
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-report="1" aria-label="Submission Report">
-              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            </button>
-            <button type="button" class="at-glass-icon-btn lg-press" data-open-appearance="1" aria-label="Liquid Glass Appearance">
-              <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-            </button>
-          </div>
-        </header>
+        <!-- State Dropdown + Circular Liquid Glass Reset Button (Image 2 Exact Match) -->
+        <div class="sim-head">
+          <button type="button" id="sim-picker-btn" class="at-sim-select-wrap lg-panel lg-press" aria-label="Select State Twin">
+            <span id="at-sim-label">Telangana</span>
+            <svg class="at-sel-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <select id="simSelect" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;"></select>
+          <button type="button" class="btn-reset lg-clear lg-press" id="sim-reset-btn" onclick="resetSliders()" title="Reset Sliders" aria-label="Reset Sliders">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+          </button>
+        </div>
 
-        <div class="view-body">
-          <div class="sim-head">
-            <select id="simSelect" aria-label="Select District Twin"></select>
-            <button type="button" class="btn-reset lg-press" onclick="resetSliders()">Reset</button>
+        <!-- Sliders Card (Image 2 + Video 00:02 Thumb) -->
+        <div class="ios-card lg-panel sim-sliders-card">
+          <div class="slider-row">
+            <div class="slider-top"><span>Rainfall Change</span><b id="rainVal" class="tabular">0%</b></div>
+            <input id="rainSlider" type="range" min="-50" max="50" value="0" aria-label="Rainfall Change" />
           </div>
-
-          <div class="ios-card">
-            <div class="slider-row">
-              <div class="slider-top"><span>Rainfall Change</span><b id="rainVal" class="tabular">0%</b></div>
-              <input id="rainSlider" type="range" min="-50" max="50" value="0" />
-            </div>
-            <div class="slider-row">
-              <div class="slider-top"><span>Temperature Change</span><b id="tempVal" class="tabular">0°C</b></div>
-              <input id="tempSlider" type="range" min="-3" max="5" step="0.5" value="0" />
-            </div>
-            <div class="slider-row">
-              <div class="slider-top"><span>Pollution Load</span><b id="pollVal" class="tabular">0%</b></div>
-              <input id="pollSlider" type="range" min="-30" max="50" value="0" />
-            </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Temperature Change</span><b id="tempVal" class="tabular">0&deg;C</b></div>
+            <input id="tempSlider" type="range" min="-3" max="5" step="0.5" value="0" aria-label="Temperature Change" />
           </div>
-
-          <div class="ios-card">
-            <div class="metrics-grid">
-              <div class="m-box"><small>Water Safety Score</small><strong id="simWqi" class="tabular" style="color:#FFFFFF">-</strong></div>
-              <div class="m-box"><small>Risk Level</small><strong id="simRisk" class="tabular">-</strong></div>
-              <div class="m-box"><small>Turbidity Index</small><strong id="simTurb" class="tabular">-</strong></div>
-              <div class="m-box"><small>Water Coverage</small><strong id="simWater" class="tabular">-</strong></div>
-            </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Pollution Load</span><b id="pollVal" class="tabular">0%</b></div>
+            <input id="pollSlider" type="range" min="-30" max="50" value="0" aria-label="Pollution Load" />
           </div>
+        </div>
 
-          <!-- Dynamic AI Recommendations + 1-Tap Apply Optimal Strategy -->
-          <div class="ios-card">
-            <div class="dash-sec-title" style="margin-bottom:8px;">
-              <span>AI Recommendations</span>
-              <button type="button" id="sim-apply-best" class="at-modal-close lg-press" style="height:30px;font-size:11px;">Apply Best Plan</button>
-            </div>
-            <div id="simAction" class="ai-rec-list"></div>
+        <!-- 3-Year AI Forecast Card (Image 2 Exact Match) -->
+        <div class="ios-card lg-panel" id="at-mm3y-card"></div>
+
+        <!-- XGBoost + LSTM Engine Card (Image 2 Exact Match) -->
+        <div class="ios-card lg-panel" id="at-ml-panel"></div>
+
+        <!-- Groundwater & Reservoir Card (Image 2 Bottom Section: Depth / Extraction / Recharge) -->
+        <div class="ios-card lg-panel" id="at-gw-card"></div>
+
+        <!-- What-If Projected Telemetry + AI Recommendation + 6M Trend -->
+        <div class="ios-card lg-panel">
+          <div class="metrics-grid">
+            <div class="m-box"><small>Water Safety Score</small><strong id="simWqi" class="tabular">-</strong></div>
+            <div class="m-box"><small>Risk Level</small><strong id="simRisk" class="tabular">-</strong></div>
+            <div class="m-box"><small>Turbidity Index</small><strong id="simTurb" class="tabular">-</strong></div>
+            <div class="m-box"><small>Water Coverage</small><strong id="simWater" class="tabular">-</strong></div>
           </div>
+        </div>
 
-          <!-- Horizon Switcher + Forecast Chart -->
-          <div class="ios-card">
-            <div class="dash-sec-title" style="margin-bottom:10px;">
-              <span>Water Quality Forecast</span>
-              <span class="tabular" style="font-size:11.5px;color:var(--label-secondary);" id="sim-chart-badge">1M–1Y Horizon</span>
-            </div>
-            <div class="at-seg-control" id="sim-horizon-segs" style="margin-bottom:12px;">
-              <div class="at-seg-thumb" id="sim-seg-thumb"></div>
-              <button type="button" class="at-seg-btn" data-horizon="1m">1M</button>
-              <button type="button" class="at-seg-btn" data-horizon="2m">2M</button>
-              <button type="button" class="at-seg-btn active" data-horizon="6m">6M</button>
-              <button type="button" class="at-seg-btn" data-horizon="1y">1Y</button>
-            </div>
-            <div class="chart-box"><canvas id="forecastChart"></canvas></div>
+        <div class="ios-card lg-panel">
+          <div class="dash-sec-title">
+            <span>AI Recommendation</span>
+            <button type="button" id="sim-apply-best" class="at-link-btn">Optimal Plan</button>
           </div>
+          <div id="simAction" class="ai-rec-list"></div>
+        </div>
 
-          <div class="ios-card" id="at-ml-panel"></div>
-          <!-- MULTIMODAL_3Y_FORECAST_START -->
-          <div class="ios-card" id="at-mm3y-card"></div>
-          <!-- MULTIMODAL_3Y_FORECAST_END -->
-          <div class="ios-card" id="at-gw-card"></div>
+        <div class="ios-card lg-panel">
+          <div class="dash-sec-title">
+            <span>6-Month Water Trend</span>
+            <span class="tabular at-cyan-txt" style="font-size:11.5px;" id="sim-chart-badge">LSTM +1M / +6M</span>
+          </div>
+          <div class="at-horizon-pills" id="sim-horizon-segs" style="margin-bottom:12px;">
+            <button type="button" class="at-mm-tab active lg-press" data-horizon="1m">+1M</button>
+            <button type="button" class="at-mm-tab lg-press" data-horizon="2m">+2M</button>
+            <button type="button" class="at-mm-tab lg-press" data-horizon="6m">+6M</button>
+            <button type="button" class="at-mm-tab lg-press" data-horizon="1y">1 Year</button>
+          </div>
+          <div class="chart-box"><canvas id="forecastChart"></canvas></div>
         </div>
       </section>
     </main>
 
-    <!-- ==================================================================
-         FLOATING LIQUID GLASS PILL NAVIGATION BAR + DETACHED AI ORB
-         ================================================================== -->
+    <!-- ==================== FLOATING CAPSULE DOCK + DETACHED ASK AI SPARKLE ORB ==================== -->
     <div id="at-dock-wrap">
-      <nav class="at-nav-pill lg-clear" aria-label="Primary Navigation">
+      <nav id="at-bottom-nav" class="at-nav-pill at-tabbar-fixed lg-regular" aria-label="Primary Navigation">
         <div id="at-lg-tab-lens" aria-hidden="true"></div>
-
-        <button type="button" id="tab-dash" class="tab" data-view="dash" aria-label="Home">
+        <button type="button" id="tab-dash" class="tab active" data-view="dash" data-at-tab="1" data-at-active="1" aria-label="Home">
           <span class="ico">
-            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.75"/><rect x="14" y="3" width="7" height="7" rx="1.75"/><rect x="3" y="14" width="7" height="7" rx="1.75"/><rect x="14" y="14" width="7" height="7" rx="1.75"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>
+            </svg>
           </span>
           <span class="tab-lbl">Home</span>
         </button>
-
-        <button type="button" class="tab" data-view="list" aria-label="Districts">
+        <button type="button" id="tab-list" class="tab" data-view="list" data-at-tab="1" aria-label="States">
           <span class="ico">
-            <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+            </svg>
           </span>
-          <span class="tab-lbl">Districts</span>
+          <span class="tab-lbl">States</span>
         </button>
-
-        <button type="button" class="tab active" data-view="map" aria-label="Map">
+        <button type="button" id="tab-map" class="tab" data-view="map" data-at-tab="1" aria-label="Map">
           <span class="ico">
-            <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+              <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+            </svg>
           </span>
           <span class="tab-lbl">Map</span>
         </button>
-
-        <button type="button" class="tab" data-view="sim" aria-label="AI Twin">
+        <button type="button" id="tab-sim" class="tab" data-view="sim" data-at-tab="1" aria-label="AI Twin">
           <span class="ico">
-            <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
           </span>
           <span class="tab-lbl">AI Twin</span>
         </button>
       </nav>
 
-      <!-- Detached Trailing Circular Liquid Glass AI Assistant / Quick Search Orb -->
+      <!-- Detached Trailing Circular Liquid Glass AI Sparkle Orb -->
       <button type="button" id="at-askai-fab" class="lg-clear lg-press" aria-label="AquaTwin AI Assistant and Quick Search" title="Ask AI & Search">
         <span class="at-orb-icon">
-          <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l1 2.2L22.2 18.2 20 19.2 19 21.4 18 19.2 15.8 18.2 18 17.2 19 15z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/>
+            <path d="M19 15l1 2.2L22.2 18.2 20 19.2 19 21.4 18 19.2 15.8 18.2 18 17.2 19 15z"/>
+          </svg>
         </span>
       </button>
     </div>
 
-    <!-- ==================================================================
-         LIQUID GLASS SETTINGS, APPLE MAPS MODE & OFFLINE STORAGE POPOVER
-         ================================================================== -->
-    <div id="at-glass-popover" class="at-popover lg-regular" role="dialog" aria-label="Liquid Glass and Map Settings">
-      <div class="at-pop-title">
+    <!-- Glass & Offline Storage Utility Popover -->
+    <div id="at-glass-popover" class="at-popover lg-regular" role="dialog" aria-label="Liquid Glass and Map Controls">
+      <div class="at-pop-row">
         <span>Liquid Glass</span>
-        <span id="at-glass-mode-label" style="font-size:11px;color:var(--label-secondary);font-weight:600;">Default</span>
+        <span id="at-glass-mode-label" style="font-size:11px;color:var(--label-secondary);font-weight:600;">iOS 26 Clear</span>
       </div>
       <div class="at-pop-segs">
-        <button type="button" class="at-pop-seg" data-glass-preset="clear">Clear</button>
-        <button type="button" class="at-pop-seg active" data-glass-preset="default">Default</button>
-        <button type="button" class="at-pop-seg" data-glass-preset="tinted">Tinted</button>
+        <button type="button" class="at-pop-seg active" data-glass-preset="regular">iOS 26</button>
+        <button type="button" class="at-pop-seg" data-glass-preset="clear">Ultra Clear</button>
+        <button type="button" class="at-pop-seg" data-glass-preset="tinted">Deep Tint</button>
       </div>
-      <div class="slider-top" style="margin-bottom:6px;font-size:11.5px;color:var(--label-secondary);">
-        <span>Glass Density</span>
-        <b id="at-glass-pct" class="tabular">45%</b>
+      <div class="at-pop-row">
+        <span>Glass Transparency</span>
+        <b id="at-glass-pct" class="tabular">10%</b>
       </div>
-      <input id="at-glass-slider" type="range" min="0" max="100" value="45" aria-label="Glass Opacity Slider" />
+      <input id="at-glass-slider" type="range" min="0" max="100" value="10" aria-label="Glass Opacity Slider" />
 
-      <div class="at-pop-title" style="margin-top:12px;">
-        <span>Apple Maps Style</span>
+      <div class="at-pop-row" style="margin-top:8px;">
+        <span>Map Style</span>
         <span id="at-map-mode-label" style="font-size:11px;color:var(--label-secondary);font-weight:600;">Satellite</span>
       </div>
       <div class="at-pop-segs" id="at-map-style-segs">
         <button type="button" class="at-pop-seg active" data-map-style="satellite">Satellite</button>
-        <button type="button" class="at-pop-seg" data-map-style="explore">Explore</button>
+        <button type="button" class="at-pop-seg" data-map-style="street">Map View</button>
         <button type="button" class="at-pop-seg" data-map-style="dark">Dark</button>
       </div>
 
-      <div class="at-storage-pill">
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
-          <div style="font-weight:600;">Offline Storage Vault</div>
-          <div id="at-storage-status" class="tabular" style="font-size:10.5px;color:var(--label-secondary);">Calculating...</div>
+          <div style="font-size:11.5px;font-weight:700;color:#fff;">Offline Map Cache</div>
+          <div id="at-storage-status" class="tabular" style="font-size:10.5px;color:var(--label-secondary);">Checking quota...</div>
         </div>
-        <button type="button" id="at-warm-storage" class="at-modal-close lg-press" style="height:30px;font-size:11px;">Cache Tiles</button>
-      </div>
-
-      <div class="at-pop-actions">
-        <button type="button" class="at-pop-action lg-press" data-open-data-import="1">Import CSV</button>
-        <button type="button" class="at-pop-action lg-press" data-open-history="1">AI History</button>
+        <button type="button" id="at-warm-storage" class="at-modal-close lg-press" style="height:30px;font-size:11px;padding:0 12px;border-radius:999px;">Warm Tiles</button>
       </div>
     </div>
   </div>
 
-  <!-- Root-level System Sheet & Toast (always top stacking context above Map & Dock) -->
+  <!-- Shared Modal Sheet -->
   <div id="at-backdrop" class="at-modal-backdrop" aria-hidden="true">
     <div id="at-sheet" class="at-modal-sheet lg-regular" role="dialog" aria-modal="true"></div>
   </div>
 
   <div id="at-toast" class="lg-clear" role="status" aria-live="polite"></div>
 
-  <script>window.AQUATWIN_VERSION = "1.150";</script>
-  <script src="./js/app.js?v=152"></script>
-  <script src="./aquatwin_assistant.js?v=152"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
-      var isLocalDev = location.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
-      if (isLocalDev) {
+      var isNative = !!(
+        (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+        location.protocol === 'capacitor:' || location.protocol === 'file:'
+      );
+      if (isNative) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
-          var hadCtrl = !!navigator.serviceWorker.controller;
           return Promise.all(regs.map(function (r) { return r.unregister(); })).then(function () {
             if (window.caches && caches.keys) {
               return caches.keys().then(function (ks) {
                 return Promise.all(ks.map(function (k) { return caches.delete(k); }));
               });
             }
-          }).then(function () {
-            if (hadCtrl && !sessionStorage.getItem('at_dev_clean_151')) {
-              sessionStorage.setItem('at_dev_clean_151', '1');
-              location.reload();
-            }
           });
         }).catch(function () {});
         return;
       }
-      if (location.protocol === 'https:') {
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-          if (!window.__atSwReloaded) {
-            window.__atSwReloaded = true;
-            location.reload();
-          }
-        });
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js').catch(function () {});
-        });
-      }
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (reloaded) return;
+        reloaded = true;
+        window.location.reload();
+      });
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
     })();
   </script>
 </body>

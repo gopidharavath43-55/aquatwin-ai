@@ -1,6 +1,6 @@
 /* ==========================================================================
    AquaTwin AI — Unified AI Recommendation Assistant, Quick Search & History
-   Zero Google links • Native Apple Maps Integration • 33-District AI Advisor
+   Zero Google links • Native Apple Maps Integration • 36-State India AI Advisor
    ========================================================================== */
 (function () {
   if (window.__AQUATWIN_ASSISTANT_LOADED__) return;
@@ -12,26 +12,28 @@
   var histSearch = '';
 
   var CSS = [
-    '.at-ai-chip{padding:8px 13px;border-radius:9999px;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,0.20);background:rgba(255,255,255,0.10);color:#fff;white-space:nowrap;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,0.28)}',
-    '.at-ai-chip:active{transform:scale(0.95);background:rgba(255,255,255,0.22)}',
-    '.at-ai-chips-row{display:flex;gap:8px;padding:8px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.10)}',
-    '.at-ai-live{margin:10px 16px 2px;padding:7px 12px;border-radius:14px;background:rgba(48,209,88,0.14);border:1px solid rgba(48,209,88,0.30);font-size:11px;color:#86efac;display:flex;align-items:center;gap:7px;flex-shrink:0}',
-    '.at-ai-dot{width:7px;height:7px;border-radius:50%;background:#30D158;flex-shrink:0}',
+    '.at-ai-chip{padding:8px 13px;border-radius:9999px;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,0.28);background:linear-gradient(160deg,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.09) 100%);color:#F8FAFC;white-space:nowrap;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,0.38),0 2px 6px rgba(0,0,0,0.18)}',
+    '.at-ai-chip:active{transform:scale(0.95);background:rgba(255,255,255,0.28)}',
+    '.at-ai-chips-row{display:flex;gap:8px;padding:8px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.12);scrollbar-width:none;-ms-overflow-style:none}',
+    '.at-ai-chips-row::-webkit-scrollbar,#at-askai-msgs::-webkit-scrollbar,#at-hist-body::-webkit-scrollbar{display:none;width:0;height:0}',
+    '#at-askai-msgs,#at-hist-body{scrollbar-width:none;-ms-overflow-style:none}',
+    '.at-ai-live{margin:10px 16px 2px;padding:7px 12px;border-radius:14px;background:rgba(50,215,75,0.15);border:1px solid rgba(50,215,75,0.34);font-size:11px;color:#86EFAC;font-weight:600;display:flex;align-items:center;gap:7px;flex-shrink:0}',
+    '.at-ai-dot{width:7px;height:7px;border-radius:50%;background:#32D74B;flex-shrink:0}',
     '.at-ai-msg{flex-shrink:0;max-width:92%;padding:12px 14px;border-radius:18px;font-size:13px;line-height:1.48;white-space:pre-line;word-break:break-word}',
-    '.at-ai-msg.ai{align-self:flex-start;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.16);box-shadow:inset 0 1px 0 rgba(255,255,255,0.26);color:#f4f6f9}',
-    '.at-ai-msg.user{align-self:flex-end;background:linear-gradient(180deg,rgba(255,255,255,0.30),rgba(255,255,255,0.16));border:1px solid rgba(255,255,255,0.40);color:#fff;font-weight:500}',
-    '.at-saved-tag{display:block;margin-top:6px;font-size:10px;color:#30D158;font-weight:700}',
-    '.at-map-action-link{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 12px;border-radius:9999px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.30);color:#fff;font-size:11px;font-weight:700;cursor:pointer}',
-    '.at-ai-bar{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,0.12);display:flex;gap:8px;align-items:center;flex-shrink:0;background:rgba(20,20,22,0.48)}',
-    '.at-ai-input{flex:1;min-height:44px;border-radius:9999px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.10);color:#fff;padding:0 16px;font-size:13.5px;outline:none;box-shadow:inset 0 1px 0 rgba(255,255,255,0.25)}',
-    '.at-ai-send{min-width:68px;height:44px;border:1px solid rgba(255,255,255,0.40);border-radius:9999px;padding:0 16px;background:linear-gradient(180deg,rgba(255,255,255,0.28),rgba(255,255,255,0.14));color:#fff;font-size:13px;font-weight:700}',
-    '.at-quick-jump{margin:6px 16px 0;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#fff;font-size:12.5px;font-weight:600;display:none;align-items:center;justify-content:space-between;gap:8px}',
+    '.at-ai-msg.ai{align-self:flex-start;background:linear-gradient(158deg,rgba(255,255,255,0.18) 0%,rgba(46,49,60,0.56) 100%);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.36),0 4px 14px rgba(0,0,0,0.20);color:#F8FAFC}',
+    '.at-ai-msg.user{align-self:flex-end;background:linear-gradient(158deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.16) 100%);border:1px solid rgba(255,255,255,0.40);color:#FFFFFF;font-weight:550;box-shadow:inset 0 1px 0 rgba(255,255,255,0.56),0 4px 14px rgba(0,0,0,0.22)}',
+    '.at-saved-tag{display:block;margin-top:6px;font-size:10px;color:#32D74B;font-weight:700}',
+    '.at-map-action-link{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 12px;border-radius:9999px;background:linear-gradient(160deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.14) 100%);border:1px solid rgba(255,255,255,0.36);color:#FFFFFF;font-size:11px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.48),0 3px 8px rgba(0,0,0,0.22)}',
+    '.at-ai-bar{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,0.14);display:flex;gap:8px;align-items:center;flex-shrink:0;background:rgba(255,255,255,0.06)}',
+    '.at-ai-input{flex:1;min-height:44px;border-radius:9999px;border:1px solid rgba(255,255,255,0.24);background:rgba(255,255,255,0.12);color:#F8FAFC;padding:0 16px;font-size:13.5px;outline:none;box-shadow:inset 0 1px 0 rgba(255,255,255,0.28)}',
+    '.at-ai-send{min-width:68px;height:44px;border:1px solid rgba(255,255,255,0.40);border-radius:9999px;padding:0 16px;background:linear-gradient(160deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.16) 100%);color:#FFFFFF;font-size:13px;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,0.56),0 4px 12px rgba(0,0,0,0.24)}',
+    '.at-quick-jump{margin:6px 16px 0;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.24);color:#F8FAFC;font-size:12.5px;font-weight:600;display:none;align-items:center;justify-content:space-between;gap:8px}',
     '.at-quick-jump.show{display:flex}',
-    '.at-qa-card{flex-shrink:0;padding:13px 14px;border-radius:18px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);box-shadow:inset 0 1px 0 rgba(255,255,255,0.22)}',
-    '.at-qa-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:rgba(242,244,248,0.74);margin-bottom:6px}',
-    '.at-qa-del{background:rgba(255,69,58,0.20);color:#ff6961;border:1px solid rgba(255,69,58,0.35);border-radius:9999px;padding:3px 9px;font-size:10.5px;font-weight:700}',
-    '.at-qa-q{font-size:13.5px;font-weight:700;color:#fff;margin-bottom:6px;line-height:1.35}',
-    '.at-qa-a{font-size:12px;color:rgba(242,244,248,0.82);white-space:pre-line;line-height:1.48;padding-top:6px;border-top:1px solid rgba(255,255,255,0.10)}'
+    '.at-qa-card{flex-shrink:0;padding:13px 14px;border-radius:18px;background:linear-gradient(155deg,rgba(255,255,255,0.17) 0%,rgba(44,47,58,0.56) 100%);border:1px solid rgba(255,255,255,0.22);box-shadow:inset 0 1px 0 rgba(255,255,255,0.34),0 4px 12px rgba(0,0,0,0.20)}',
+    '.at-qa-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:rgba(245,247,250,0.68);margin-bottom:6px}',
+    '.at-qa-del{background:rgba(255,105,97,0.18);color:#FF6961;border:1px solid rgba(255,105,97,0.36);border-radius:9999px;padding:3px 9px;font-size:10.5px;font-weight:700}',
+    '.at-qa-q{font-size:13.5px;font-weight:700;color:#F8FAFC;margin-bottom:6px;line-height:1.35}',
+    '.at-qa-a{font-size:12px;color:rgba(245,247,250,0.82);white-space:pre-line;line-height:1.48;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12)}'
   ].join('');
 
   function injectCss() {
@@ -49,7 +51,7 @@
 
   function norm(s) {
     return String(s || '')
-      .replace(/\s*(digital\s*twin|twin|district)\s*$/i, '')
+      .replace(/\s*(digital\s*twin|twin|state|union\s*territory|ut|district)\s*$/i, '')
       .replace(/[^a-z0-9]+/gi, ' ')
       .trim()
       .toLowerCase();
@@ -66,17 +68,23 @@
       if (Array.isArray(live) && live.length) return live;
     }
     var d = window.AQUATWIN_ML_DATA;
-    return (d && Array.isArray(d.districts)) ? d.districts : [];
+    return (d && (Array.isArray(d.states) ? d.states : Array.isArray(d.districts) ? d.districts : [])) || [];
   }
 
   function getRawMlRecord(distName) {
     var d = window.AQUATWIN_ML_DATA;
-    if (!d || !Array.isArray(d.districts)) return null;
+    var rows = d && (Array.isArray(d.states) ? d.states : (Array.isArray(d.districts) ? d.districts : null));
+    if (!rows) return null;
     var key = norm(distName);
-    return d.districts.find(function (x) { return norm(x.district) === key; }) || null;
+    return rows.find(function (x) { return norm(x.state || x.district) === key; }) || null;
   }
 
   function getSyncStamp() {
+    if (window.AQUATWIN_GEE_STATUS && window.AQUATWIN_GEE_STATUS.lastSyncIst) {
+      var ds = window.AQUATWIN_GEE_STATUS.datasets || {};
+      var s2 = ds.sentinel2_latest_utc ? (' • S2 ' + ds.sentinel2_latest_utc) : '';
+      return window.AQUATWIN_GEE_STATUS.lastSyncIst + s2;
+    }
     var d = window.AQUATWIN_ML_DATA;
     return (d && d.last_satellite_sync) ? d.last_satellite_sync : 'Sentinel-2 Live';
   }
@@ -84,9 +92,9 @@
   function getActiveDistrictName() {
     var sel = document.getElementById('simSelect') || document.querySelector('select');
     if (sel && sel.options && sel.selectedIndex >= 0) {
-      return (sel.options[sel.selectedIndex].text || sel.value || 'Hyderabad').trim();
+      return (sel.options[sel.selectedIndex].text || sel.value || 'Telangana').trim();
     }
-    return 'Hyderabad';
+    return 'Telangana';
   }
 
   function nowStamp() {
@@ -103,8 +111,14 @@
     return [];
   }
 
+  function syncHistoryBadge(count) {
+    var b = document.getElementById('at-h-badge');
+    if (b) b.textContent = String(typeof count === 'number' ? count : loadHistory().length);
+  }
+
   function saveHistory(arr) {
     try { localStorage.setItem(QA_HIST_KEY, JSON.stringify(arr.slice(0, 80))); } catch (e) {}
+    syncHistoryBadge(arr.length);
   }
 
   function recordQa(q, a) {
@@ -124,7 +138,21 @@
     var q = norm(text);
     if (!q || !list.length) return null;
     var shortMap = {
-      hyd: 'hyderabad', hyderbad: 'hyderabad', wgl: 'warangal', kmm: 'khammam',
+      ap: 'andhra pradesh', andhra: 'andhra pradesh',
+      arunachal: 'arunachal pradesh', tn: 'tamil nadu', tamilnadu: 'tamil nadu',
+      up: 'uttar pradesh', uttarpradesh: 'uttar pradesh',
+      mp: 'madhya pradesh', madhyapradesh: 'madhya pradesh',
+      wb: 'west bengal', westbengal: 'west bengal', bengal: 'west bengal',
+      jk: 'jammu & kashmir', jammu: 'jammu & kashmir', kashmir: 'jammu & kashmir', jammukashmir: 'jammu & kashmir',
+      dnh: 'dadra & nagar haveli & daman & diu', daman: 'dadra & nagar haveli & daman & diu', diu: 'dadra & nagar haveli & daman & diu',
+      dadra: 'dadra & nagar haveli & daman & diu', dnhdd: 'dadra & nagar haveli & daman & diu',
+      andaman: 'andaman & nicobar', nicobar: 'andaman & nicobar',
+      newdelhi: 'delhi', nct: 'delhi', mh: 'maharashtra', ka: 'karnataka',
+      kl: 'kerala', rj: 'rajasthan', gj: 'gujarat', hr: 'haryana', pb: 'punjab',
+      hp: 'himachal pradesh', uk: 'uttarakhand', uttaranchal: 'uttarakhand',
+      orissa: 'odisha', pondicherry: 'puducherry', cg: 'chhattisgarh',
+      jh: 'jharkhand', br: 'bihar', as: 'assam', ts: 'telangana', tg: 'telangana',
+      hyd: 'telangana', hyderabad: 'telangana', hyderbad: 'telangana', wgl: 'telangana', kmm: 'telangana',
       nzb: 'nizamabad', krm: 'karimnagar', mbnr: 'mahabubnagar', nlg: 'nalgonda',
       rr: 'ranga reddy', ranga: 'ranga reddy', hanamkonda: 'hanumakonda',
       komaram: 'kumuram bheem asifabad', asifabad: 'kumuram bheem asifabad',
@@ -201,7 +229,7 @@
     var recText = '';
     if (window.atBuildRecommendations) {
       var recObj = window.atBuildRecommendations(distItem, null);
-      recText = '\n\n[AI RECOMMENDATIONS — 33-DISTRICT ENGINE]\n' +
+      recText = '\n\n[AI RECOMMENDATIONS — 36-STATE INDIA ENGINE]\n' +
         recObj.items.map(function (it) { return '• [' + it.priority + ' | ' + it.gain + '] ' + it.text; }).join('\n') +
         (recObj.benchmark ? '\n• ' + recObj.benchmark : '');
     }
@@ -235,11 +263,11 @@
     }).join('\n');
 
     return (
-      '33-District AI Optimization & Best Results (' + list.length + ' Districts)\n' +
-      '• State Avg WQI: ' + opt.avgWqi.toFixed(1) + ' / 100\n\n' +
+      '36-State All-India AI Optimization & Best Results (' + list.length + ' States & UTs)\n' +
+      '• India Avg WQI: ' + opt.avgWqi.toFixed(1) + ' / 100\n\n' +
       '[TOP PRIORITY INTERVENTIONS]\n' + urgentLines + '\n\n' +
       '[TOP RESILIENT BENCHMARKS]\n' + bestLines + '\n\n' +
-      'Tip: Ask about any district (e.g. "Recommend for Hyderabad") or open AI Twin -> "Apply Best Plan".'
+      'Tip: Ask about any Indian state or UT (e.g. "Maharashtra" or "Rajasthan") or open AI Twin -> "Optimal Plan".'
     );
   }
 
@@ -256,7 +284,7 @@
       }
       if (hits.length >= 2) {
         var a = hits[0], b = hits[1];
-        return 'District Comparison:\n' +
+        return 'State / UT Comparison:\n' +
           '1) ' + a.district + ': WQI ' + num(a.xgb_wqi, 70).toFixed(1) + ' | Water ' + num(a.water, 1).toFixed(2) + '% | GW ' + num(a.gw_depth, 8).toFixed(2) + 'm (' + (a.gw_status || 'Safe') + ')\n' +
           '2) ' + b.district + ': WQI ' + num(b.xgb_wqi, 70).toFixed(1) + ' | Water ' + num(b.water, 1).toFixed(2) + '% | GW ' + num(b.gw_depth, 8).toFixed(2) + 'm (' + (b.gw_status || 'Safe') + ')';
       }
@@ -283,24 +311,24 @@
     if (q.indexOf('groundwater') !== -1 || q.indexOf('ground water') !== -1 || q.indexOf('gw') !== -1 || q.indexOf('aquifer') !== -1 || q.indexOf('depth') !== -1) {
       var deep = list.slice().sort(function (a, b) { return num(b.gw_depth, 0) - num(a.gw_depth, 0); }).slice(0, 5);
       var avgGw = (list.reduce(function (s, x) { return s + num(x.gw_depth, 8.2); }, 0) / list.length).toFixed(2);
-      return 'Telangana Live Groundwater Status (Avg: ' + avgGw + ' mbgl)\n\nMost Stressed Aquifers:\n' +
+      return 'India Live Groundwater Status (Avg: ' + avgGw + ' mbgl)\n\nMost Stressed Aquifers:\n' +
         deep.map(function (d, i) { return (i + 1) + '. ' + d.district + ' — ' + num(d.gw_depth, 8).toFixed(2) + ' mbgl (' + (d.gw_status || 'Safe') + ', Ext ' + num(d.gw_ext, 45).toFixed(1) + '%)'; }).join('\n');
     }
 
     if (q.indexOf('risk') !== -1 || q.indexOf('worst') !== -1 || q.indexOf('watchlist') !== -1 || q.indexOf('high') !== -1) {
       var worst = list.slice().sort(function (a, b) { return num(a.xgb_wqi, 99) - num(b.xgb_wqi, 99); }).slice(0, 5);
-      return 'Top 5 Priority Watchlist Districts:\n' +
+      return 'Top 5 Priority Watchlist States & UTs:\n' +
         worst.map(function (d, i) { return (i + 1) + '. ' + d.district + ' — WQI ' + num(d.xgb_wqi, 60).toFixed(1) + ' | Turb ' + num(d.turb, 1).toFixed(2) + ' | GW ' + num(d.gw_depth, 8).toFixed(1) + 'm'; }).join('\n');
     }
 
-    if (q.indexOf('telangana') !== -1 || q.indexOf('state') !== -1 || q.indexOf('summary') !== -1 || q.indexOf('all') !== -1 || q.indexOf('best') !== -1) {
+    if (q.indexOf('india') !== -1 || q.indexOf('national') !== -1 || q.indexOf('states') !== -1 || q.indexOf('summary') !== -1 || q.indexOf('all') !== -1 || q.indexOf('best') !== -1) {
       var avgWqi = (list.reduce(function (s, x) { return s + num(x.xgb_wqi, 70); }, 0) / list.length).toFixed(1);
       var avgWc = (list.reduce(function (s, x) { return s + num(x.water, 1); }, 0) / list.length).toFixed(2);
       var avgGw = (list.reduce(function (s, x) { return s + num(x.gw_depth, 8.2); }, 0) / list.length).toFixed(2);
       var safeCnt = list.filter(function (x) { return num(x.xgb_wqi, 70) >= 70; }).length;
-      return 'Telangana Live Summary (' + list.length + ' Districts)\n' +
+      return 'India Live Summary (' + list.length + ' States & UTs)\n' +
         '• Satellite Sync: ' + getSyncStamp() + '\n' +
-        '• State Avg WQI: ' + avgWqi + '/100 (' + safeCnt + '/' + list.length + ' Safe)\n' +
+        '• India Avg WQI: ' + avgWqi + '/100 (' + safeCnt + '/' + list.length + ' Safe)\n' +
         '• Avg Surface Water: ' + avgWc + '% | Avg GW Depth: ' + avgGw + ' mbgl\n\n' +
         buildStateRecommendationsReport(list);
     }
@@ -347,7 +375,7 @@
             '<div style="display:flex;gap:6px"><button type="button" class="at-modal-close lg-press" id="at-hist-clear">Clear</button><button type="button" class="at-modal-close lg-press" id="at-hist-close">Done</button></div>' +
           '</div>' +
         '</div>' +
-        '<div class="at-ai-bar" style="border-top:none;border-bottom:1px solid rgba(255,255,255,0.10);padding:10px 16px;">' +
+        '<div class="at-ai-bar" style="border-top:none;border-bottom:1px solid rgba(255,255,255,0.12);padding:10px 16px;">' +
           '<input type="text" class="at-ai-input" id="at-hist-search" placeholder="Search history or ask a question..." />' +
           '<button type="button" class="at-ai-send lg-press" id="at-hist-ask" style="min-width:92px;">Ask &amp; Save</button>' +
         '</div>' +
@@ -362,7 +390,25 @@
     document.getElementById('at-hist-clear').addEventListener('click', function () { saveHistory([]); renderHistory(); });
 
     var inp = document.getElementById('at-hist-search');
-    inp.addEventListener('input', function () { histSearch = this.value || ''; renderHistory(); });
+    var histSearchRaf = null;
+    inp.addEventListener('input', function () {
+      histSearch = this.value || '';
+      if (histSearchRaf) return;
+      histSearchRaf = requestAnimationFrame(function () {
+        histSearchRaf = null;
+        renderHistory();
+      });
+    });
+    var bodyEl = document.getElementById('at-hist-body');
+    if (bodyEl) {
+      bodyEl.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('.at-qa-del') : null;
+        if (!btn) return;
+        var id = btn.getAttribute('data-id');
+        saveHistory(loadHistory().filter(function (x) { return x.id !== id; }));
+        renderHistory();
+      });
+    }
     function askNow() {
       var q = (inp.value || '').trim();
       if (!q) return;
@@ -399,14 +445,6 @@
         '<div class="at-qa-a">A: ' + esc(it.a) + '</div>' +
       '</div>';
     }).join('');
-
-    body.querySelectorAll('.at-qa-del').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = btn.getAttribute('data-id');
-        saveHistory(loadHistory().filter(function (x) { return x.id !== id; }));
-        renderHistory();
-      });
-    });
   }
 
   function openHistory() {
@@ -426,25 +464,26 @@
         '<div class="at-modal-head">' +
           '<div class="at-grabber" aria-hidden="true"></div>' +
           '<div class="at-modal-head-row">' +
-            '<div><div class="at-modal-title">AquaTwin Ask AI</div><div class="at-modal-sub">33-District Recommendations &bull; Quick Search &bull; 1M–1Y ML</div></div>' +
+            '<div><div class="at-modal-title">AquaTwin Ask AI</div><div class="at-modal-sub">All-India 36 States &amp; UTs &bull; Quick Search &bull; 1M–1Y ML</div></div>' +
             '<div style="display:flex;gap:6px"><button type="button" class="at-modal-close lg-press" id="at-askai-hist">History</button><button type="button" class="at-modal-close lg-press" id="at-askai-close">Done</button></div>' +
           '</div>' +
         '</div>' +
-        '<div class="at-ai-live"><span class="at-ai-dot"></span><span id="at-live-strip-txt">Loading 33-district dataset...</span></div>' +
-        '<div class="at-quick-jump" id="at-quick-jump"><span id="at-quick-jump-lbl">Jump to district</span><button type="button" class="at-modal-close lg-press" id="at-quick-jump-btn">Open on Apple Maps</button></div>' +
+        '<div class="at-ai-live"><span class="at-ai-dot"></span><span id="at-live-strip-txt">Loading All-India 36-state dataset...</span></div>' +
+        '<div class="at-quick-jump" id="at-quick-jump"><span id="at-quick-jump-lbl">Jump to state</span><button type="button" class="at-modal-close lg-press" id="at-quick-jump-btn">Open on Apple Maps</button></div>' +
         '<div class="at-ai-chips-row" id="at-askai-chips">' +
           '<button type="button" class="at-ai-chip" data-q="Best AI recommendations">AI Recommendations</button>' +
-          '<button type="button" class="at-ai-chip" data-q="Current district report">Current District</button>' +
-          '<button type="button" class="at-ai-chip" data-q="Hyderabad">Hyderabad</button>' +
+          '<button type="button" class="at-ai-chip" data-q="Current state report">Current State</button>' +
+          '<button type="button" class="at-ai-chip" data-q="Maharashtra">Maharashtra</button>' +
+          '<button type="button" class="at-ai-chip" data-q="Telangana">Telangana</button>' +
           '<button type="button" class="at-ai-chip" data-q="Real time satellite data">Satellite</button>' +
           '<button type="button" class="at-ai-chip" data-q="Groundwater status">Groundwater</button>' +
-          '<button type="button" class="at-ai-chip" data-q="Telangana state summary">State Summary</button>' +
+          '<button type="button" class="at-ai-chip" data-q="India water summary">India Summary</button>' +
         '</div>' +
         '<div class="at-modal-body" id="at-askai-msgs">' +
-          '<div class="at-ai-msg ai">Ready! Ask for AI Recommendations across all 33 districts, tap a quick chip, or enter any district name for satellite, groundwater, reservoir, and 1M–1Y forecast insights.</div>' +
+          '<div class="at-ai-msg ai">Ready! Ask for AI Recommendations across all 36 Indian States &amp; UTs, tap a quick chip, or enter any state or UT name for satellite, groundwater, reservoir, and 1M–1Y forecast insights.</div>' +
         '</div>' +
         '<div class="at-ai-bar">' +
-          '<input type="text" class="at-ai-input" id="at-askai-input" placeholder="Ask AI recommendations, Hyderabad, groundwater..." />' +
+          '<input type="text" class="at-ai-input" id="at-askai-input" placeholder="Ask AI recommendations, Maharashtra, Rajasthan, groundwater..." />' +
           '<button type="button" class="at-ai-send lg-press" id="at-askai-send">Send</button>' +
         '</div>' +
       '</div>';
@@ -487,7 +526,7 @@
 
       var a = document.createElement('div');
       a.className = 'at-ai-msg ai';
-      a.textContent = 'Analyzing 33-district telemetry...';
+      a.textContent = 'Analyzing All-India 36-state telemetry...';
       box.appendChild(a);
       box.scrollTop = box.scrollHeight;
 
@@ -497,16 +536,19 @@
           ? '<br><button type="button" class="at-map-action-link lg-press" data-focus-dist="' + esc(res.districtName) + '">Open ' + esc(res.districtName) + ' in Apple Maps ↗</button>'
           : '';
         a.innerHTML = esc(res.text) + '<span class="at-saved-tag">Saved to History</span>' + mapBtnHtml;
-        var mapJump = a.querySelector('[data-focus-dist]');
-        if (mapJump) {
-          mapJump.addEventListener('click', function () {
-            var dn = mapJump.getAttribute('data-focus-dist');
-            bg.classList.remove('open');
-            if (window.atSelectDistrict) window.atSelectDistrict(dn, { fly: true, expandSheet: true });
-            if (window.switchTab) window.switchTab('map');
-          });
-        }
         box.scrollTop = box.scrollHeight;
+      });
+    }
+
+    var msgsBox = document.getElementById('at-askai-msgs');
+    if (msgsBox) {
+      msgsBox.addEventListener('click', function (e) {
+        var mapJump = e.target && e.target.closest ? e.target.closest('[data-focus-dist]') : null;
+        if (!mapJump) return;
+        var dn = mapJump.getAttribute('data-focus-dist');
+        bg.classList.remove('open');
+        if (window.atSelectDistrict) window.atSelectDistrict(dn, { fly: true, expandSheet: true });
+        if (window.switchTab) window.switchTab('map');
       });
     }
 
@@ -545,7 +587,7 @@
     var list = getDistricts();
     var stxt = document.getElementById('at-live-strip-txt');
     if (stxt) {
-      stxt.textContent = list.length + ' Districts Live • AI Recommendations + 3Y ML';
+      stxt.textContent = list.length + ' States & UTs Live • AI Recommendations + 3Y ML';
     }
     document.getElementById('at-askai-bg').classList.add('open');
     if (prefillQuery && typeof window.__atSendAiMsg === 'function') {
@@ -559,6 +601,7 @@
 
   function boot() {
     injectCss();
+    syncHistoryBadge();
     var fab = document.getElementById('at-askai-fab');
     if (fab && !fab.dataset.atBound) {
       fab.dataset.atBound = '1';

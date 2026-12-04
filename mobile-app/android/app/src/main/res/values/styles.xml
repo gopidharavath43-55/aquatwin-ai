@@ -9,9 +9,10 @@
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:windowBackground">#061325</item>
-        <item name="android:statusBarColor">#061325</item>
-        <item name="android:navigationBarColor">#061325</item>
+        <item name="android:windowBackground">#0c2028</item>
+        <item name="android:statusBarColor">#0c2028</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#0c2028</item>
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">

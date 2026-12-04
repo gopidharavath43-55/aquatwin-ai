@@ -22,3 +22,6 @@ keystore.properties
 *keystore-backup*
 ml/gee_project.txt
 backups/
+
+.vercel
+.env*

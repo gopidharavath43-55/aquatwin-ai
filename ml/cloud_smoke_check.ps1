@@ -1,6 +1,6 @@
 param(
     [string]$RenderUrl = "https://aquatwin-ai-api.onrender.com",
-    [string]$WebUrl    = "https://www-gold-five.vercel.app"
+    [string]$WebUrl    = "https://aquatwin-ai.vercel.app"
 )
 
 $ErrorActionPreference = "Stop"
