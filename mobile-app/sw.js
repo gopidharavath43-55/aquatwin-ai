@@ -1,4 +1,4 @@
-const APP_CACHE = 'aquatwin-ios27-liquid-v27';
+const APP_CACHE = 'aquatwin-ios27-liquid-v28';
 const TILE_CACHE = 'aquatwin-tiles-v14';
 const MAX_TILES = 4000;
 const BLANK_TILE_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';

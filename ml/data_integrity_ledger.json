@@ -1,8 +1,8 @@
 {
   "schema": "aquatwin-hmac-sha256-v1",
-  "sealed_at_utc": "2026-12-16T18:14:42Z",
+  "sealed_at_utc": "2026-12-16T18:42:32Z",
   "file_count": 33,
-  "hmac_sha256": "12489546987710ea634db2df1989471d727cb0083fe77eb25509d4247157422c",
+  "hmac_sha256": "d83f24c9faeba41bcebc7ab779c88862486b2263a8fc7a4e9d007cc4de2e0960",
   "files": {
     "backend/main.py": {
       "sha256": "f33bb689335523aed5c043e8c518c6c23701bd6a4d8b4874ee00326426c71a66",
@@ -105,7 +105,7 @@
       "bytes": 69619
     },
     "mobile-app/index.html": {
-      "sha256": "a75d4a02e12c9b5143e442d569fdbfb9c4328d804f7c888700478e6f0cc243e6",
+      "sha256": "17c12a0d7903163f5e06a89cc3c0ecbf50f86ff0dc6c6450439fd32cc73ba0de",
       "bytes": 32502
     },
     "mobile-app/ml_data.js": {
@@ -117,7 +117,7 @@
       "bytes": 69619
     },
     "mobile-app/www/index.html": {
-      "sha256": "a75d4a02e12c9b5143e442d569fdbfb9c4328d804f7c888700478e6f0cc243e6",
+      "sha256": "17c12a0d7903163f5e06a89cc3c0ecbf50f86ff0dc6c6450439fd32cc73ba0de",
       "bytes": 32502
     },
     "mobile-app/www/ml_data.js": {
@@ -125,7 +125,7 @@
       "bytes": 140964
     },
     "mobile-app/www/sw.js": {
-      "sha256": "e66a9dafcec364e23ff652ebc1ff991c022848e112a98fce458705742355eafa",
+      "sha256": "897f5be982e23661989c962f39b20f43f357226ef5c55f812ab7d1a6cf743313",
       "bytes": 3878
     },
     "mobile-app/www/vercel.json": {

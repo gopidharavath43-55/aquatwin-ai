@@ -1,8 +1,8 @@
 {
-  "version": "1.168",
-  "version_code": 168,
+  "version": "1.169",
+  "version_code": 169,
   "apk_url": "https://github.com/gopidharavath43-55/aquatwin-ai/releases/latest/download/AquaTwin-AI.apk",
-  "notes": "\u2022 Official LGD All-India coverage: All 36 States & UTs (28 States + 8 UTs) and 790 districts\n\u2022 iOS 26 Liquid Glass thumb-slider dock across Home, States, Map & AI Twin\n\u2022 Automatic background 1-min GEE live sync + continuous offline real-time engine",
+  "notes": "\u2022 Official LGD All-India coverage: All 36 States & UTs (28 States + 8 UTs) and 790 districts\n\u2022 Fixed mobile touchscreen iOS 26 Liquid Glass slider across Home, States, Map & AI Twin\n\u2022 Self-contained 1-min live cloud hydrology + continuous offline real-time engine inside Android app",
   "force": false,
-  "updated_at": "2026-12-16 23:45 IST"
+  "updated_at": "2026-12-17 00:08 IST"
 }

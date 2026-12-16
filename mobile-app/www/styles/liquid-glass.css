@@ -1655,6 +1655,15 @@ input[type="range"]::-webkit-slider-thumb {
 #at-dock-wrap.dock-compact #at-lg-tab-lens { top: 4px; bottom: 4px; height: auto; }
 #at-dock-wrap.dock-compact #at-askai-fab { width: 52px; height: 52px; }
 
+#at-bottom-nav,
+#at-bottom-nav .tab {
+  touch-action: none !important;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 #at-bottom-nav {
   position: relative;
   pointer-events: auto;
@@ -1666,7 +1675,6 @@ input[type="range"]::-webkit-slider-thumb {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  touch-action: none;
   background: var(--lg-fill);
   backdrop-filter: blur(var(--lg-blur)) saturate(195%) brightness(1.06);
   -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(195%) brightness(1.06);
@@ -1728,6 +1736,10 @@ input[type="range"]::-webkit-slider-thumb {
   user-select: none;
   -webkit-user-select: none;
   transition: transform 0.14s var(--at-spring), color 0.12s ease;
+}
+#at-bottom-nav .tab * {
+  pointer-events: none;
+  touch-action: none !important;
 }
 #at-bottom-nav .tab.is-hovered {
   color: #ffffff;

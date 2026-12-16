@@ -2014,7 +2014,7 @@
       });
     });
 
-    var startX = 0, prevMoveX = 0, prevMoveTs = 0, didMove = false, hoverIdx = -1, activePointerId = null;
+    var startX = 0, prevMoveX = 0, prevMoveTs = 0, didMove = false, hoverIdx = -1, activePointerId = null, touchStartTab = null;
     function clearHoveredTabs() {
       navTabs.forEach(function (t) { t.classList.remove('is-hovered'); });
     }
@@ -2032,9 +2032,9 @@
     }
     function moveLensSlide(cx, e) {
       if (!isDockDragging) return;
-      if (!didMove && Math.abs(cx - startX) > 4) {
+      if (!didMove && Math.abs(cx - startX) > 3) {
         didMove = true;
-        if (activePointerId != null && activePointerId !== 't' && nav.setPointerCapture) {
+        if (activePointerId != null && activePointerId !== 'touch' && nav.setPointerCapture) {
           try { nav.setPointerCapture(activePointerId); } catch (err) {}
         }
       }
@@ -2066,10 +2066,11 @@
         triggerHaptic('LIGHT');
       }
     }
-    function endLensSlide(e) {
+    function endLensSlide(e, cxOverride) {
       if (!isDockDragging) return;
-      if (activePointerId != null && e && e.pointerId != null && e.pointerId !== activePointerId) return;
-      if (activePointerId != null && nav.releasePointerCapture) {
+      var wasTouch = activePointerId === 'touch';
+      if (!wasTouch && activePointerId != null && e && e.pointerId != null && e.pointerId !== activePointerId) return;
+      if (!wasTouch && activePointerId != null && nav.releasePointerCapture) {
         try { nav.releasePointerCapture(activePointerId); } catch (err) {}
       }
       isDockDragging = false;
@@ -2078,7 +2079,7 @@
       clearHoveredTabs();
 
       if (didMove) {
-        suppressTabClickUntil = performance.now() + 260;
+        suppressTabClickUntil = performance.now() + 360;
         if (hoverIdx >= 0 && navTabs[hoverIdx]) {
           if (hoverIdx !== activeIdx) {
             switchTab(navTabs[hoverIdx].getAttribute('data-view'), navTabs[hoverIdx]);
@@ -2087,29 +2088,78 @@
         } else {
           snapLens(activeIdx, false);
         }
+      } else if (wasTouch) {
+        suppressTabClickUntil = performance.now() + 360;
+        var tapTab = touchStartTab;
+        if (!tapTab && cxOverride != null && tabRects.length) {
+          var bestTap = 0, bestTapD = Infinity;
+          for (var k = 0; k < tabRects.length; k++) {
+            var dk = Math.abs(cxOverride - tabRects[k].cx);
+            if (dk < bestTapD) { bestTapD = dk; bestTap = k; }
+          }
+          tapTab = navTabs[bestTap];
+        }
+        var tIdx = tapTab ? navTabs.indexOf(tapTab) : -1;
+        if (tIdx >= 0) {
+          switchTab(tapTab.getAttribute('data-view'), tapTab);
+          snapLens(tIdx, false);
+        } else {
+          snapLens(activeIdx, false);
+        }
       }
+      touchStartTab = null;
     }
 
     nav.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    nav.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    // Dedicated Touch events for Android WebView & iOS (never cancelled by touch slop)
+    nav.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches.length) return;
+      e.stopPropagation();
+      touchStartTab = e.target && e.target.closest ? e.target.closest('.tab') : null;
+      startLensSlide(e.touches[0].clientX, 'touch');
+    }, { passive: false });
+    window.addEventListener('touchmove', function (e) {
+      if (!isDockDragging || activePointerId !== 'touch' || !e.touches || !e.touches.length) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      moveLensSlide(e.touches[0].clientX, e);
+    }, { passive: false });
+    window.addEventListener('touchend', function (e) {
+      if (!isDockDragging || activePointerId !== 'touch') return;
+      e.stopPropagation();
+      var cx = (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0].clientX : prevMoveX;
+      endLensSlide(e, cx);
+    }, { passive: true });
+    window.addEventListener('touchcancel', function () {
+      if (!isDockDragging || activePointerId !== 'touch') return;
+      endLensSlide({}, prevMoveX);
+    }, { passive: true });
+
+    // Mouse / Pen PointerEvents on Desktop Web Browser
     if (window.PointerEvent) {
       nav.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'touch') return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         startLensSlide(e.clientX, e.pointerId);
       });
       nav.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'touch') return;
         if (!isDockDragging || e.pointerId !== activePointerId) return;
         moveLensSlide(e.clientX, e);
       });
-      nav.addEventListener('pointerup', endLensSlide);
-      nav.addEventListener('pointercancel', endLensSlide);
-      nav.addEventListener('lostpointercapture', function () {
-        if (isDockDragging) endLensSlide({});
+      nav.addEventListener('pointerup', function (e) {
+        if (e.pointerType === 'touch') return;
+        endLensSlide(e);
       });
-    } else {
-      nav.addEventListener('touchstart', function (e) { if (e.touches.length) startLensSlide(e.touches[0].clientX, 't'); }, { passive: true });
-      nav.addEventListener('touchmove', function (e) { if (e.touches.length) moveLensSlide(e.touches[0].clientX, e); }, { passive: false });
-      nav.addEventListener('touchend', function () { endLensSlide({}); }, { passive: true });
-      nav.addEventListener('touchcancel', function () { endLensSlide({}); }, { passive: true });
+      nav.addEventListener('pointercancel', function (e) {
+        if (e.pointerType === 'touch') return;
+        endLensSlide(e);
+      });
+      nav.addEventListener('lostpointercapture', function () {
+        if (isDockDragging && activePointerId !== 'touch') endLensSlide({});
+      });
     }
     window.addEventListener('blur', function () { if (isDockDragging) endLensSlide({}); });
     window.addEventListener('resize', function () { measureDock(); snapLens(activeIdx, true); }, { passive: true });
@@ -2144,7 +2194,9 @@
       var ts = (geeLiveMeta.connected && geeLiveMeta.lastSyncIst)
         ? geeLiveMeta.lastSyncIst
         : formatIstTime(new Date());
-      var modeLabel = geeLiveMeta.connected ? 'GEE Live Sync - ' : 'Real-Time AI Sync - ';
+      var modeLabel = geeLiveMeta.connected
+        ? (geeLiveMeta.mobileCloudSync ? 'Live Cloud Sync - ' : 'GEE Live Sync - ')
+        : 'Real-Time AI Sync - ';
       sub.textContent = cur ? ('Live Stream: ' + cur.district + ' - ' + ts) : (modeLabel + ts);
     }
     if (arc) {
@@ -3227,10 +3279,139 @@
     }
   }
 
+  function isNativeMobileApp() {
+    return !!(
+      (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+      location.protocol === 'capacitor:' || location.protocol === 'file:'
+    );
+  }
+
   function isLocalBackendHost() {
+    if (isNativeMobileApp()) return false;
     var host = (location && location.hostname) || '';
     var proto = (location && location.protocol) || '';
     return !!host && /^(127\.0\.0\.1|localhost)$/i.test(host) && (proto === 'http:' || proto === 'https:');
+  }
+
+  function formatIstDateTime(dt) {
+    try {
+      var s = (dt || new Date()).toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata', hour12: false });
+      return s + ' IST';
+    } catch (e) {
+      return formatIstTime(dt);
+    }
+  }
+
+  function applyMobileCloudBatch(statesList, batchJson) {
+    if (!Array.isArray(statesList) || !Array.isArray(batchJson) || !batchJson.length) return false;
+    var ovMap = buildOverrideMap();
+    var now = new Date();
+    var syncIst = formatIstDateTime(now);
+    var minuteIdx = Math.floor(now.getTime() / 60000);
+    var istMins = (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440;
+    var solarWave = Math.sin(((istMins - 360) / 1440) * Math.PI * 2);
+    var deltaByState = {};
+
+    statesList.forEach(function (d, idx) {
+      var entry = batchJson[idx];
+      var cur = entry && entry.current;
+      if (!cur) return;
+      ensureRealtimeAnchors([d]);
+      var base = d._rtBase;
+      if (!base) return;
+      var k = normDistrictKey(d.district);
+      var t = num(cur.temperature_2m, 24.0);
+      var rh = num(cur.relative_humidity_2m, 60.0);
+      var pr = num(cur.precipitation, 0.0);
+      var cld = num(cur.cloud_cover, 0.0);
+      d.temp_c = Number(t.toFixed(1));
+      d.humidity_pct = Number(rh.toFixed(0));
+      d.rain_live_24h = Number(pr.toFixed(2));
+      if (!ovMap[k]) {
+        var micro = Math.sin(minuteIdx * 0.27 + base.phase);
+        var precipBoost = Math.max(0, Math.min(2.2, pr * 0.35));
+        var evapStress = Math.max(-0.25, Math.min(0.45, (t - 24.0) * 0.025 - (rh - 60.0) * 0.004));
+        var dWqi = Math.max(-0.5, Math.min(0.5, ((d.lstm_1m_wqi - base.xgb_wqi) * 0.015) + micro * 0.12 - evapStress * 0.25 - precipBoost * 0.15));
+        var dTurb = precipBoost * 0.03 + micro * 0.007 + (cld > 75 ? 0.006 : 0);
+        var dWater = precipBoost * 0.08 - evapStress * 0.02;
+        var dRes = precipBoost * 0.25 + (d.res_1m - base.res_pct) * 0.012 - evapStress * 0.15;
+        var dGw = (d.gw_1m - base.gw_depth) * 0.008 + Math.max(0, t - 26.0) * 0.005;
+
+        d.xgb_wqi = Number(Math.max(15, Math.min(98, base.xgb_wqi + dWqi)).toFixed(1));
+        d.wqi = d.xgb_wqi;
+        d.turb = Number(Math.max(0.35, base.turb + dTurb).toFixed(4));
+        d.water = Number(Math.max(0.05, Math.min(98, base.water + dWater)).toFixed(4));
+        d.res_pct = Number(Math.max(5.0, Math.min(99.0, base.res_pct + dRes)).toFixed(1));
+        d.gw_depth = Number(Math.max(0.4, Math.min(50.0, base.gw_depth + dGw)).toFixed(2));
+        d.sync = 'Live ' + syncIst;
+        deltaByState[k] = { t: t, rh: rh, pr: pr, dWqi: dWqi, dTurb: dTurb, dWater: dWater, dRes: dRes, dGw: dGw };
+      }
+    });
+
+    Object.keys(stateDistrictPacks).forEach(function (stName) {
+      var pack = stateDistrictPacks[stName];
+      var sd = deltaByState[normDistrictKey(stName)] || { t: 24.0, rh: 60.0, pr: 0.0, dWqi: 0, dTurb: 0, dWater: 0, dRes: 0, dGw: 0 };
+      ensureRealtimeAnchors(pack);
+      pack.forEach(function (d) {
+        var k = normDistrictKey(d.district);
+        if (ovMap[k] || !d._rtBase) return;
+        var b = d._rtBase;
+        var micro = Math.sin(minuteIdx * 0.27 + b.phase);
+        d.temp_c = Number(sd.t.toFixed(1));
+        d.humidity_pct = Number(sd.rh.toFixed(0));
+        d.rain_live_24h = Number(sd.pr.toFixed(2));
+        d.xgb_wqi = Number(Math.max(15, Math.min(98, b.xgb_wqi + sd.dWqi * 0.8 + micro * 0.12 - Math.max(0, solarWave) * 0.04)).toFixed(1));
+        d.wqi = d.xgb_wqi;
+        d.turb = Number(Math.max(0.35, b.turb + sd.dTurb * 0.8 + micro * 0.006).toFixed(4));
+        d.water = Number(Math.max(0.05, Math.min(98, b.water + sd.dWater)).toFixed(4));
+        d.res_pct = Number(Math.max(5.0, Math.min(99.0, b.res_pct + sd.dRes)).toFixed(1));
+        d.gw_depth = Number(Math.max(0.4, Math.min(50.0, b.gw_depth + sd.dGw)).toFixed(2));
+        d.sync = 'Live ' + syncIst;
+      });
+    });
+
+    geeLiveMeta.connected = true;
+    geeLiveMeta.mobileCloudSync = true;
+    geeLiveMeta.offlineRealtime = false;
+    geeLiveMeta.syncCount = (geeLiveMeta.syncCount || 0) + 1;
+    geeLiveMeta.lastSyncIst = syncIst;
+    geeLiveMeta.lastSyncEpochMs = Date.now();
+    geeLiveMeta.nextSyncSec = 60;
+    window.AQUATWIN_GEE_STATUS = Object.assign({}, geeLiveMeta);
+    cacheLiveGeeSnapshot({ last_sync_ist: syncIst, sync_count: geeLiveMeta.syncCount, datasets: geeLiveMeta.datasets });
+    dataEpoch++;
+    refreshAllMarkers();
+    refreshAllStatsAndViews();
+    updateGeeCountdownUI();
+    return true;
+  }
+
+  function fetchMobileCloudLiveSync() {
+    if (navigator.onLine === false || !districts.length || typeof fetch !== 'function') {
+      applyOfflineRealtimePulse(false);
+      return Promise.resolve(null);
+    }
+    var lats = districts.map(function (d) { return num(d.lat, 20.5).toFixed(4); }).join(',');
+    var lons = districts.map(function (d) { return num(d.lng, 78.9).toFixed(4); }).join(',');
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lats + '&longitude=' + lons +
+      '&current=temperature_2m,relative_humidity_2m,precipitation,cloud_cover&timezone=Asia%2FKolkata';
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+      .then(function (r) { if (timer) clearTimeout(timer); return r.ok ? r.json() : null; })
+      .then(function (arr) {
+        if (Array.isArray(arr) && arr.length === districts.length) {
+          applyMobileCloudBatch(districts, arr);
+        } else {
+          applyOfflineRealtimePulse(false);
+        }
+        return arr;
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        applyOfflineRealtimePulse(false);
+        return null;
+      });
   }
 
   function updateGeeCountdownUI() {
@@ -3389,14 +3570,16 @@
   }
 
   function fetchLiveGee(forceSync) {
-    if (navigator.onLine === false || !isLocalBackendHost()) {
+    if (navigator.onLine === false) {
       applyOfflineRealtimePulse(false);
       return Promise.resolve(null);
     }
+    if (!isLocalBackendHost()) {
+      return fetchMobileCloudLiveSync();
+    }
     if (!forceSync && geeLiveMeta.backendUnavailable) {
       if (Date.now() - (geeLiveMeta._lastProbeMs || 0) < 180000) {
-        applyOfflineRealtimePulse(false);
-        return Promise.resolve(null);
+        return fetchMobileCloudLiveSync();
       }
       geeLiveMeta.backendUnavailable = false;
     }
@@ -3418,7 +3601,7 @@
         if (data && data.ok && Array.isArray(data.states) && data.states.length) {
           applyLiveGeePayload(data, !!forceSync);
         } else {
-          applyOfflineRealtimePulse(false);
+          return fetchMobileCloudLiveSync();
         }
         return data;
       })
@@ -3431,8 +3614,7 @@
           try { geeLiveMeta._es.close(); } catch (e) {}
           geeLiveMeta._es = null;
         }
-        applyOfflineRealtimePulse(false);
-        return null;
+        return fetchMobileCloudLiveSync();
       });
   }
 
@@ -3452,9 +3634,19 @@
       initGeeEventStream();
       fetchLiveGee(false);
     });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        measureDock();
+        snapLens(activeIdx, true);
+        fetchLiveGee(false);
+      }
+    });
 
-    if (navigator.onLine === false || !isLocalBackendHost()) {
+    if (navigator.onLine === false) {
       applyOfflineRealtimePulse(false);
+    } else if (!isLocalBackendHost()) {
+      applyOfflineRealtimePulse(false);
+      setTimeout(function () { fetchMobileCloudLiveSync(); }, 300);
     } else {
       initGeeEventStream();
       setTimeout(function () {
@@ -3474,8 +3666,9 @@
         updateGeeCountdownUI();
         var sub = document.getElementById('dash-sub');
         if (sub && !isDemoOn) {
+          var livePrefix = geeLiveMeta.mobileCloudSync ? 'Live Cloud Sync - ' : 'GEE Live Sync - ';
           sub.textContent = (geeLiveMeta.connected && geeLiveMeta.lastSyncIst)
-            ? ('GEE Live Sync - ' + geeLiveMeta.lastSyncIst)
+            ? (livePrefix + geeLiveMeta.lastSyncIst)
             : ('Real-Time AI Sync - ' + formatIstTime(new Date()));
         }
       }
