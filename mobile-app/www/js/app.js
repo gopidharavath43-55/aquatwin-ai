@@ -2007,13 +2007,111 @@
     snapLens(0, true);
 
     navTabs.forEach(function (btn, idx) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function (e) {
+        if (performance.now() < suppressTabClickUntil && e.isTrusted) { e.preventDefault(); e.stopPropagation(); return; }
         switchTab(btn.getAttribute('data-view'), btn);
         snapLens(idx, false);
       });
     });
 
+    var startX = 0, prevMoveX = 0, prevMoveTs = 0, didMove = false, hoverIdx = -1, activePointerId = null;
+    function clearHoveredTabs() {
+      navTabs.forEach(function (t) { t.classList.remove('is-hovered'); });
+    }
+    function startLensSlide(cx, ptrId) {
+      measureDock();
+      if (animRaf) { cancelAnimationFrame(animRaf); animRaf = null; }
+      isDockDragging = true;
+      activePointerId = ptrId;
+      didMove = false;
+      hoverIdx = activeIdx;
+      startX = cx;
+      prevMoveX = cx;
+      prevMoveTs = performance.now();
+      lens.classList.add('is-sliding');
+    }
+    function moveLensSlide(cx, e) {
+      if (!isDockDragging) return;
+      if (!didMove && Math.abs(cx - startX) > 4) {
+        didMove = true;
+        if (activePointerId != null && activePointerId !== 't' && nav.setPointerCapture) {
+          try { nav.setPointerCapture(activePointerId); } catch (err) {}
+        }
+      }
+      if (!didMove) return;
+      if (e && e.cancelable) e.preventDefault();
+      var now = performance.now();
+      var dt = Math.max(4, now - prevMoveTs);
+      var vx = (cx - prevMoveX) / dt;
+      prevMoveX = cx;
+      prevMoveTs = now;
+
+      var x = Math.max(4, Math.min(Math.max(4, navWidth - springW - 4), cx - navLeft - springW * 0.5));
+      springX = x;
+      springTargetX = x;
+      var stretch = Math.min(0.16, Math.abs(vx) * 0.08);
+      var sx = 1.08 + stretch;
+      var sy = 1.13 - stretch * 0.25;
+      lens.style.transform = 'translate3d(' + x.toFixed(1) + 'px, 0, 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+
+      var best = 0, bestD = Infinity;
+      for (var i = 0; i < tabRects.length; i++) {
+        var d = Math.abs(cx - tabRects[i].cx);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      if (best !== hoverIdx) {
+        hoverIdx = best;
+        clearHoveredTabs();
+        if (navTabs[hoverIdx]) navTabs[hoverIdx].classList.add('is-hovered');
+        triggerHaptic('LIGHT');
+      }
+    }
+    function endLensSlide(e) {
+      if (!isDockDragging) return;
+      if (activePointerId != null && e && e.pointerId != null && e.pointerId !== activePointerId) return;
+      if (activePointerId != null && nav.releasePointerCapture) {
+        try { nav.releasePointerCapture(activePointerId); } catch (err) {}
+      }
+      isDockDragging = false;
+      activePointerId = null;
+      lens.classList.remove('is-sliding');
+      clearHoveredTabs();
+
+      if (didMove) {
+        suppressTabClickUntil = performance.now() + 260;
+        if (hoverIdx >= 0 && navTabs[hoverIdx]) {
+          if (hoverIdx !== activeIdx) {
+            switchTab(navTabs[hoverIdx].getAttribute('data-view'), navTabs[hoverIdx]);
+          }
+          snapLens(hoverIdx, false);
+        } else {
+          snapLens(activeIdx, false);
+        }
+      }
+    }
+
     nav.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    if (window.PointerEvent) {
+      nav.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        startLensSlide(e.clientX, e.pointerId);
+      });
+      nav.addEventListener('pointermove', function (e) {
+        if (!isDockDragging || e.pointerId !== activePointerId) return;
+        moveLensSlide(e.clientX, e);
+      });
+      nav.addEventListener('pointerup', endLensSlide);
+      nav.addEventListener('pointercancel', endLensSlide);
+      nav.addEventListener('lostpointercapture', function () {
+        if (isDockDragging) endLensSlide({});
+      });
+    } else {
+      nav.addEventListener('touchstart', function (e) { if (e.touches.length) startLensSlide(e.touches[0].clientX, 't'); }, { passive: true });
+      nav.addEventListener('touchmove', function (e) { if (e.touches.length) moveLensSlide(e.touches[0].clientX, e); }, { passive: false });
+      nav.addEventListener('touchend', function () { endLensSlide({}); }, { passive: true });
+      nav.addEventListener('touchcancel', function () { endLensSlide({}); }, { passive: true });
+    }
+    window.addEventListener('blur', function () { if (isDockDragging) endLensSlide({}); });
     window.addEventListener('resize', function () { measureDock(); snapLens(activeIdx, true); }, { passive: true });
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () { measureDock(); snapLens(activeIdx, true); });
