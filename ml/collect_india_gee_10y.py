@@ -12,7 +12,16 @@ ML_DIR = os.path.dirname(os.path.abspath(__file__))
 if ML_DIR not in sys.path:
     sys.path.insert(0, ML_DIR)
 
-from collect_india_gee_3y import INDIA_STATES_36, init_gee, month_weights_for_region
+from collect_india_gee_3y import init_gee, month_weights_for_region
+from gee_water_engine import (
+    INDIA_STATES_33,
+    STATE_RES_COORDS_OVERRIDE,
+    build_inland_mask,
+    build_water_masked_s2_image,
+    compute_fill_pct,
+    prep_s2_clear,
+    score_real_water_quality,
+)
 
 IST = timezone(timedelta(hours=5, minutes=30))
 OUT_DIR = os.path.join(ML_DIR, "data_10y")
@@ -35,54 +44,37 @@ def _retry_get_info(ee_obj, label, retries=3):
             time.sleep(2.5 * attempt)
 
 
-def fetch_gee_10y_36_states():
+def fetch_gee_10y_33_states():
+    inland_mask = build_inland_mask()
+    jrc_valid = ee.Image("JRC/GSW1_4/GlobalSurfaceWater").updateMask(inland_mask).select("max_extent").gt(0)
     fc_res = ee.FeatureCollection([
         ee.Feature(
-            ee.Geometry.Point([r[7], r[6]]).buffer(14000),
+            ee.Geometry.Point([
+                STATE_RES_COORDS_OVERRIDE.get(r[0], (r[6], r[7]))[1],
+                STATE_RES_COORDS_OVERRIDE.get(r[0], (r[6], r[7]))[0],
+            ]).buffer(10000),
             {"state": r[0]},
         )
-        for r in INDIA_STATES_36
+        for r in INDIA_STATES_33
     ])
     fc_climate = ee.FeatureCollection([
         ee.Feature(
-            ee.Geometry.Point([r[5], r[4]]).buffer(35000),
+            ee.Geometry.Point([r[5], r[4]]).buffer(25000),
             {"state": r[0]},
         )
-        for r in INDIA_STATES_36
+        for r in INDIA_STATES_33
     ])
-
-    def mask_s2(img):
-        scl = img.select("SCL")
-        mask = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10))
-        return img.updateMask(mask)
 
     end_dt = datetime.now(timezone.utc)
     end_str = (end_dt + timedelta(days=1)).strftime("%Y-%m-%d")
 
-    # 1. Live Sentinel-2 across past 65 days for latest readings
-    print("[GEE 1/5] Sampling live Sentinel-2 imagery across all 36 Indian States & UTs...")
-    start_dt = end_dt - timedelta(days=65)
-    s2_col = (
-        ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
-        .filterBounds(fc_res)
-        .filterDate(start_dt.strftime("%Y-%m-%d"), end_str)
-        .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", 45))
-        .map(mask_s2)
-    )
-    s2 = s2_col.median()
-    b3 = s2.select("B3").toFloat()
-    b4 = s2.select("B4").toFloat()
-    b8 = s2.select("B8").toFloat()
-    b11 = s2.select("B11").toFloat()
-    ndwi = b3.subtract(b8).divide(b3.add(b8).add(1e-6)).rename("ndwi_mean")
-    ndmi = b8.subtract(b11).divide(b8.add(b11).add(1e-6)).rename("ndmi_proxy")
-    turb = b4.divide(b3.add(1.0)).rename("turbidity_index")
-    water_pct = ndwi.gt(0.0).multiply(100.0).rename("water_coverage_pct")
+    # 1. Live Water-Masked Sentinel-2 + JRC Max Extent + GPM 30d + SMAP across all 36 States & UTs
+    print(f"[GEE 1/5] Sampling live sea-free Sentinel-2 + JRC + GPM + SMAP across {len(INDIA_STATES_33)} States & UTs...")
+    start_dt = end_dt - timedelta(days=60)
+    s2_img, _ = build_water_masked_s2_image(fc_res, inland_mask, start_dt.strftime("%Y-%m-%d"), end_str)
     s2_res = _retry_get_info(
-        ee.Image.cat([ndwi, ndmi, turb, water_pct]).reduceRegions(
-            collection=fc_res, reducer=ee.Reducer.mean(), scale=120, tileScale=4
-        ),
-        "S2 Live",
+        s2_img.reduceRegions(collection=fc_res, reducer=ee.Reducer.mean(), scale=90, tileScale=4),
+        "S2 Live 33 States",
     )
     s2_live = {
         f["properties"]["state"]: f["properties"]
@@ -90,8 +82,33 @@ def fetch_gee_10y_36_states():
         if "state" in f.get("properties", {})
     }
 
-    # 2. 10-Year Sentinel-2 Quarterly Composites (40 quarters: Dec 2016 .. Nov 2026) in 8-quarter batches
-    print("[GEE 2/5] Sampling 10-year Sentinel-2 water dynamics (40 quarters across 36 States & UTs)...")
+    gpm_30d = (
+        ee.ImageCollection("NASA/GPM_L3/IMERG_V07")
+        .filterDate((end_dt - timedelta(days=30)).strftime("%Y-%m-%d"), end_str)
+        .select("precipitation")
+        .mean()
+        .multiply(24.0 * 30.0)
+        .rename("gpm_30d_mm")
+    )
+    smap_10d = (
+        ee.ImageCollection("NASA/SMAP/SPL4SMGP/008")
+        .filterDate((end_dt - timedelta(days=12)).strftime("%Y-%m-%d"), end_str)
+        .select("sm_rootzone")
+        .mean()
+        .rename("sm_rz")
+    )
+    live_hyd_fc = _retry_get_info(
+        gpm_30d.addBands(smap_10d).reduceRegions(collection=fc_climate, reducer=ee.Reducer.mean(), scale=11132, tileScale=4),
+        "Live GPM+SMAP 33 States",
+    )
+    live_hyd = {
+        f["properties"]["state"]: f["properties"]
+        for f in live_hyd_fc.get("features", [])
+        if "state" in f.get("properties", {})
+    }
+
+    # 2. 10-Year Sentinel-2 Water-Masked Quarterly Composites (40 quarters: Dec 2016 .. Nov 2026)
+    print("[GEE 2/5] Sampling 10-year inland water-masked Sentinel-2 dynamics (40 quarters across 33 States)...")
     q_dates = []
     for qi in range(40):
         qs_dt = MONTHS_10Y[0] + pd.DateOffset(months=qi * 3)
@@ -102,7 +119,7 @@ def fetch_gee_10y_36_states():
             qe = end_str
         q_dates.append((qi, qs, qe))
 
-    empty_s2 = ee.Image.constant([-999.0, -999.0, -999.0, -999.0]).toFloat().rename(["ndwi", "ndmi", "turb", "w_pct"])
+    empty_s2 = ee.Image.constant([-999.0, -999.0, -999.0, -999.0, -999.0]).toFloat().rename(["ndwi", "ndmi", "turb", "ndci", "w_pct"])
     s2_quarterly = {}
 
     for b_start in range(0, len(q_dates), 8):
@@ -114,18 +131,25 @@ def fetch_gee_10y_36_states():
                 .filterBounds(fc_res)
                 .filterDate(qs, qe)
                 .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", 55))
-                .map(mask_s2)
+                .map(prep_s2_clear)
             )
-            q_med = sub_q.median()
+            q_med = sub_q.median().updateMask(inland_mask)
             qb3 = q_med.select("B3").toFloat()
             qb4 = q_med.select("B4").toFloat()
+            qb5 = q_med.select("B5").toFloat()
             qb8 = q_med.select("B8").toFloat()
             qb11 = q_med.select("B11").toFloat()
+            q_mndwi = qb3.subtract(qb11).divide(qb3.add(qb11).add(1e-6))
+            q_ndwi = qb3.subtract(qb8).divide(qb3.add(qb8).add(1e-6))
+            q_ndvi = qb8.subtract(qb4).divide(qb8.add(qb4).add(1e-6))
+            q_open = q_mndwi.gt(0.0).And(q_ndwi.gt(-0.05)).And(q_ndvi.lt(0.15))
+            q_wmask = q_open.And(jrc_valid)
             q_valid = ee.Image.cat([
-                qb3.subtract(qb8).divide(qb3.add(qb8).add(1e-6)).rename("ndwi"),
-                qb8.subtract(qb11).divide(qb8.add(qb11).add(1e-6)).rename("ndmi"),
-                qb4.divide(qb3.add(1.0)).rename("turb"),
-                qb3.subtract(qb8).divide(qb3.add(qb8).add(1e-6)).gt(0.0).multiply(100.0).rename("w_pct"),
+                q_ndwi.updateMask(q_open).rename("ndwi"),
+                qb8.subtract(qb11).divide(qb8.add(qb11).add(1e-6)).updateMask(inland_mask).rename("ndmi"),
+                qb4.divide(qb3.add(1.0)).updateMask(q_open).rename("turb"),
+                qb5.subtract(qb4).divide(qb5.add(qb4).add(1e-6)).updateMask(q_open).rename("ndci"),
+                q_wmask.unmask(0).updateMask(inland_mask).multiply(100.0).rename("w_pct"),
             ])
             q_cat = ee.Image(ee.Algorithms.If(sub_q.size().gt(0), q_valid, empty_s2)).set("q_idx", qi)
             q_imgs.append(q_cat)
@@ -142,7 +166,6 @@ def fetch_gee_10y_36_states():
             st = p.get("state")
             qi_v = p.get("q_idx")
             if st is not None and qi_v is not None:
-                # Filter sentinel -999 values
                 clean_p = {k: (None if (isinstance(v, (int, float)) and v <= -900) else v) for k, v in p.items()}
                 s2_quarterly[(st, int(qi_v))] = clean_p
         print(f"    -> S2 quarters {b_start+1}..{b_start+len(batch)}/40 done")
@@ -214,7 +237,7 @@ def fetch_gee_10y_36_states():
         print(f"    -> GLDAS Year {yr_start//12 + 1}/10 ({sub_months[0].strftime('%Y-%m')}..{sub_months[-1].strftime('%Y-%m')}) done")
 
     # 5. 10-Year CHIRPS Monthly Rainfall Sums in 2-year chunks
-    print("[GEE 5/5] Sampling 10-year UCSB CHIRPS high-res precipitation across 36 States...")
+    print(f"[GEE 5/5] Sampling 10-year UCSB CHIRPS high-res precipitation across {len(INDIA_STATES_33)} States & UTs...")
     chirps_map = {}
     empty_ch = ee.Image.constant(-999.0).toFloat().rename("precipitation")
     valid_ch_months = [dt for dt in MONTHS_10Y if dt <= pd.Timestamp("2026-09-01")]
@@ -243,21 +266,22 @@ def fetch_gee_10y_36_states():
                 chirps_map[(p["state"], p["year_month"])] = p
         print(f"    -> CHIRPS batch {ch_s//24 + 1} done")
 
-    return s2_live, s2_quarterly, era_map, gldas_map, chirps_map
+    return s2_live, live_hyd, s2_quarterly, era_map, gldas_map, chirps_map
 
 
 def build_datasets():
     t0 = time.time()
     init_gee()
-    s2_live, s2_q, era_map, gldas_map, chirps_map = fetch_gee_10y_36_states()
-    print(f"[GEE] Pulled 10-year (120 months = 7 prior + 3 recent) data in {time.time() - t0:.1f}s")
+    s2_live, live_hyd, s2_q, era_map, gldas_map, chirps_map = fetch_gee_10y_33_states()
+    print(f"[GEE] Pulled sea-free 10-year (120M) GEE data across {len(INDIA_STATES_33)} States & UTs in {time.time() - t0:.1f}s")
 
-    rng = np.random.default_rng(20261204)
+    rng = np.random.default_rng(20261206)
     water_rows, gw_rows, res_rows, rain_rows = [], [], [], []
     live_stamp = datetime.now(IST).strftime("%Y-%m-%d %H:%M IST")
 
-    for s_idx, rec in enumerate(INDIA_STATES_36):
+    for s_idx, rec in enumerate(INDIA_STATES_33):
         (state, kind, basin, region, lat, lng, rlat, rlng, res_name, cap_tmc, norm_ann_rain, base_gw, base_ext, urban_stress) = rec
+        rlat, rlng = STATE_RES_COORDS_OVERRIDE.get(state, (rlat, rlng))
         basin_code = {
             "Ganga": 1, "Godavari-Krishna": 2, "Krishna-Godavari": 2,
             "Krishna-Cauvery": 3, "Cauvery": 3, "Indus": 4, "Indus-Yamuna": 4,
@@ -265,12 +289,15 @@ def build_datasets():
         }.get(basin, 8)
 
         live_s2 = s2_live.get(state, {})
-        b_ndwi = float(np.clip(live_s2.get("ndwi_mean") if live_s2.get("ndwi_mean") is not None else -0.22, -0.80, 0.75))
-        b_ndmi = float(np.clip(live_s2.get("ndmi_proxy") if live_s2.get("ndmi_proxy") is not None else 0.08, -0.75, 0.75))
-        b_turb = float(np.clip(live_s2.get("turbidity_index") if live_s2.get("turbidity_index") is not None else (0.95 + urban_stress * 0.25), 0.55, 2.40))
-        b_wpct = float(np.clip(live_s2.get("water_coverage_pct") if live_s2.get("water_coverage_pct") is not None else 3.2, 0.25, 45.0))
+        hyd_s = live_hyd.get(state, {})
+        b_ndwi = float(np.clip(live_s2.get("ndwi_mean") if live_s2.get("ndwi_mean") is not None else 0.18, -0.35, 0.85))
+        b_ndmi = float(np.clip(live_s2.get("ndmi_proxy") if live_s2.get("ndmi_proxy") is not None else 0.12, -0.65, 0.75))
+        b_turb = float(np.clip(live_s2.get("turbidity_index") if live_s2.get("turbidity_index") is not None else 0.68, 0.32, 1.85))
+        b_ndci = float(np.clip(live_s2.get("ndci_water") if live_s2.get("ndci_water") is not None else 0.01, -0.35, 0.45))
+        b_wpct = float(np.clip(live_s2.get("water_coverage_pct") if live_s2.get("water_coverage_pct") is not None else 6.5, 0.25, 92.0))
+        b_jrc_max = float(live_s2.get("jrc_max_pct") if live_s2.get("jrc_max_pct") is not None else max(b_wpct, 8.0))
+        live_fill_anchor = compute_fill_pct(b_wpct, b_jrc_max, fallback=68.0)
 
-        # Build 120-month GLDAS/ERA5 deep soil moisture curve across 10 years
         soil_series = []
         for dt in MONTHS_10Y:
             ym = dt.strftime("%Y-%m")
@@ -284,7 +311,6 @@ def build_datasets():
         sm_mean = float(np.mean(valid_sm)) if valid_sm else 320.0
         sm_std = max(12.0, float(np.std(valid_sm))) if len(valid_sm) > 6 else 25.0
 
-        cur_res_pct = 56.0
         rain_hist = []
 
         for m_idx, dt in enumerate(MONTHS_10Y):
@@ -306,7 +332,9 @@ def build_datasets():
             rain_era = float(e_row["total_precipitation_sum"]) * 1000.0 if e_row.get("total_precipitation_sum") is not None else None
             rain_gld = float(g_row["Rainf_f_tavg"]) * 86400.0 * 30.0 if g_row.get("Rainf_f_tavg") is not None else None
 
-            if ch_val is not None and ch_val > 0.0:
+            if m_idx == (len(MONTHS_10Y) - 1) and hyd_s.get("gpm_30d_mm") is not None:
+                rain_mm = float(hyd_s["gpm_30d_mm"])
+            elif ch_val is not None and ch_val > 0.0:
                 rain_mm = float(ch_val)
             elif rain_era is not None and rain_era > 0.0:
                 rain_mm = rain_era
@@ -332,33 +360,26 @@ def build_datasets():
                 evap_mm = max(25.0, temp_c * 4.5)
             evap_mm = round(float(np.clip(evap_mm, 12.0, 290.0)), 2)
 
-            if m_idx == (len(MONTHS_10Y) - 1) and live_s2.get("ndwi_mean") is not None:
-                ndwi, ndmi, turb, w_pct = b_ndwi, b_ndmi, b_turb, b_wpct
+            if m_idx == (len(MONTHS_10Y) - 1) and live_s2.get("turbidity_index") is not None:
+                ndwi, ndmi, turb, ndci, w_pct = b_ndwi, b_ndmi, b_turb, b_ndci, b_wpct
             else:
-                raw_n, raw_m, raw_t, raw_w = qp.get("ndwi"), qp.get("ndmi"), qp.get("turb"), qp.get("w_pct")
-                rain_boost = min(0.18, rain_mm / 900.0)
-                ndwi = float(raw_n) if raw_n is not None else (b_ndwi + rain_boost * 0.6 - summer * 0.06)
-                ndmi = float(raw_m) if raw_m is not None else (b_ndmi + rain_boost * 0.5 - summer * 0.07)
-                turb = float(raw_t) if raw_t is not None else (b_turb + 0.12 * monsoon - 0.04 * (m in (12, 1, 2)))
-                w_pct = float(raw_w) if raw_w is not None else (b_wpct * (0.72 + 0.45 * monsoon + rain_boost))
+                raw_n, raw_m, raw_t, raw_c, raw_w = qp.get("ndwi"), qp.get("ndmi"), qp.get("turb"), qp.get("ndci"), qp.get("w_pct")
+                rain_boost = min(0.14, rain_mm / 1200.0)
+                ndwi = float(raw_n) if raw_n is not None else (b_ndwi + rain_boost * 0.5 - summer * 0.05)
+                ndmi = float(raw_m) if raw_m is not None else (b_ndmi + rain_boost * 0.4 - summer * 0.06)
+                turb = float(raw_t) if raw_t is not None else (b_turb + 0.09 * monsoon - 0.04 * (m in (12, 1, 2)))
+                ndci = float(raw_c) if raw_c is not None else (b_ndci + 0.03 * summer - 0.02 * monsoon)
+                w_pct = float(raw_w) if raw_w is not None else (b_wpct * (0.76 + 0.36 * monsoon + rain_boost))
 
-                ndwi = float(np.clip(ndwi + (rain_mm - norm_m) / 2200.0 + rng.normal(0, 0.01), -0.88, 0.88))
-                ndmi = float(np.clip(ndmi + (rain_mm - norm_m) / 2400.0 + rng.normal(0, 0.01), -0.88, 0.88))
-                turb = float(np.clip(turb + 0.08 * monsoon + 0.05 * urban_stress + rng.normal(0, 0.015), 0.50, 2.85))
-                w_pct = float(np.clip(w_pct * (0.94 + 0.12 * monsoon), 0.20, 48.0))
+                ndwi = float(np.clip(ndwi + (rain_mm - norm_m) / 2800.0 + rng.normal(0, 0.008), -0.45, 0.85))
+                ndmi = float(np.clip(ndmi + (rain_mm - norm_m) / 2600.0 + rng.normal(0, 0.008), -0.75, 0.85))
+                turb = float(np.clip(turb + 0.06 * monsoon + rng.normal(0, 0.012), 0.30, 1.95))
+                ndci = float(np.clip(ndci + 0.02 * summer + rng.normal(0, 0.008), -0.40, 0.45))
+                w_pct = float(np.clip(w_pct, 0.20, 92.0))
 
-            ndwi, ndmi, turb, w_pct = round(ndwi, 4), round(ndmi, 4), round(turb, 4), round(w_pct, 4)
+            ndwi, ndmi, turb, ndci, w_pct = round(ndwi, 4), round(ndmi, 4), round(turb, 4), round(ndci, 4), round(w_pct, 4)
 
-            pol_idx = round(float(np.clip(22.0 + urban_stress * 55.0 + 10.0 * summer - 7.0 * monsoon + rng.normal(0, 2.2), 10.0, 95.0)), 2)
-
-            wqi = (
-                88.0
-                - max(0.0, (turb - 0.88) * 72.0)
-                + min(13.0, w_pct * 1.9)
-                + (ndwi + 0.35) * 12.0
-                - max(0.0, (pol_idx - 42.0) * 0.26)
-            )
-            wqi = round(float(np.clip(wqi, 22.0, 96.5)), 2)
+            pol_idx = round(float(np.clip(20.0 + urban_stress * 52.0 + max(0.0, ndci) * 65.0 + 8.0 * summer - 6.0 * monsoon + rng.normal(0, 2.0), 10.0, 92.0)), 2)
 
             sm_val = soil_series[m_idx]
             sm_z = ((sm_val - sm_mean) / sm_std) if sm_val is not None else (monsoon - summer)
@@ -366,24 +387,27 @@ def build_datasets():
             rech_mm = float(qsb_val) * 86400.0 * 30.0 * 0.18 if qsb_val is not None else max(2.0, rain_mm * 0.12)
             rech_mm = round(float(np.clip(rech_mm + max(0.0, rain_mm * 0.09), 1.5, 110.0)), 2)
 
-            # Long-term secular trend: mild depletion in over-exploited aquifers, stable elsewhere
             yrs_from_end = (len(MONTHS_10Y) - 1 - m_idx) / 12.0
             secular_gw_shift = -yrs_from_end * (0.09 if base_ext >= 90 else (0.04 if base_ext >= 65 else -0.01))
             gw_depth = round(float(np.clip(base_gw + secular_gw_shift - 1.35 * sm_z + 1.15 * summer - 0.95 * monsoon, 1.4, 24.5)), 2)
             gw_ext = round(float(np.clip(base_ext - yrs_from_end * (0.55 if base_ext >= 90 else 0.15) + 3.5 * summer - 2.2 * monsoon - sm_z * 1.8, 1.0, 175.0)), 1)
-            gw_stat = "Over-Exploited" if (gw_ext >= 100.0 or gw_depth >= 13.5) else ("Critical" if (gw_ext >= 80.0 or gw_depth >= 11.2) else ("Semi-Critical" if gw_ext >= 65.0 else "Safe"))
+            gw_stat = "Over-Exploited" if (gw_ext >= 100.0 or (gw_ext >= 90.0 and gw_depth >= 14.0)) else ("Critical" if (gw_ext >= 90.0 or (gw_ext >= 78.0 and gw_depth >= 13.0)) else ("Semi-Critical" if gw_ext >= 70.0 else "Safe"))
 
-            if m_idx == 0:
-                cur_res_pct = float(np.clip(58.0 + 18.0 * monsoon - 14.0 * summer, 18.0, 94.0))
+            if m_idx == (len(MONTHS_10Y) - 1):
+                res_pct = live_fill_anchor
+            else:
+                sat_fill_q = compute_fill_pct(w_pct, b_jrc_max, fallback=live_fill_anchor) if qp.get("w_pct") is not None else None
+                base_seasonal_fill = live_fill_anchor + 10.0 * (monsoon - 0.35) - 9.0 * summer + (rain_mm - norm_m) / max(15.0, norm_m * 0.25) * 4.5 + 3.5 * sm_z
+                res_pct = round(float(np.clip(0.55 * sat_fill_q + 0.45 * base_seasonal_fill if sat_fill_q is not None else base_seasonal_fill, 8.0, 98.5)), 2)
+
+            _, wqi, _, _ = score_real_water_quality(turb, ndci, res_pct, pol_idx, gw_ext)
+            stor_tmc = round(cap_tmc * (res_pct / 100.0), 2)
             inflow_factor = (rain_mm / max(10.0, norm_ann_rain / 12.0)) * 6.8 + max(0.0, sm_z) * 2.5
             draw_factor = (evap_mm / 35.0) + 4.8 * summer + 2.6 * urban_stress
-            cur_res_pct = float(np.clip(cur_res_pct + inflow_factor - draw_factor + 3.2 * monsoon - 2.4 * summer, 6.0, 98.5))
-            res_pct = round(cur_res_pct, 2)
-            stor_tmc = round(cap_tmc * (res_pct / 100.0), 2)
             inflow_cus = round(float(np.clip(cap_tmc * inflow_factor * 16.0, 20.0, 180000.0)), 1)
             outflow_cus = round(float(np.clip(cap_tmc * draw_factor * 14.0, 15.0, 140000.0)), 1)
             net_ratio = round(float((inflow_cus - outflow_cus) / max(100.0, inflow_cus + outflow_cus)), 4)
-            res_stat = "Critical" if res_pct < 25.0 else ("Low" if res_pct < 42.0 else ("Normal" if res_pct < 75.0 else "High Storage"))
+            res_stat = "Critical" if res_pct < 28.0 else ("Low" if res_pct < 48.0 else ("Normal" if res_pct < 78.0 else "High Storage"))
 
             rain_hist.append(rain_mm)
             r_3m = round(float(sum(rain_hist[-3:])), 2)
@@ -400,8 +424,9 @@ def build_datasets():
                 "sin_m": round(float(math.sin(2 * math.pi * m / 12.0)), 4),
                 "cos_m": round(float(math.cos(2 * math.pi * m / 12.0)), 4),
                 "latitude": lat, "longitude": lng, "res_lat": rlat, "res_lng": rlng,
-                "ndwi_mean": ndwi, "ndmi_proxy": ndmi, "turbidity_index": turb,
-                "water_coverage_pct": w_pct, "pollution_idx": pol_idx, "wqi_score": wqi,
+                "ndwi_mean": ndwi, "ndmi_proxy": ndmi, "turbidity_index": turb, "ndci_water": ndci,
+                "water_coverage_pct": w_pct, "jrc_max_pct": round(b_jrc_max, 2),
+                "pollution_idx": pol_idx, "wqi_score": wqi,
                 "last_satellite_sync": live_stamp,
             })
             gw_rows.append({

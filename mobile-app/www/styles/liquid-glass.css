@@ -270,6 +270,17 @@ body.at-map-section-visible .at-hdr-drop {
   padding: 0 !important;
   overflow: hidden !important;
 }
+#view-map::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(104px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(7, 19, 26, 0) 0%, rgba(7, 19, 26, 0.56) 55%, rgba(7, 19, 26, 0.82) 100%);
+  pointer-events: none;
+  z-index: 2147482480;
+}
 
 /* Shared Glass Cards */
 .ios-card {
@@ -950,6 +961,7 @@ body:not(.at-map-section-visible) #at-map-sheet {
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
+  flex-shrink: 0;
 }
 .at-map-tools-row {
   display: flex;
@@ -1089,36 +1101,56 @@ body:not(.at-map-section-visible) #at-map-sheet {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 .at-sheet-dist-title {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   color: #ffffff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.at-sheet-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.at-sheet-header-actions .at-locate-mini {
+  height: 30px;
+  padding: 0 9px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
 }
 .at-sheet-dist-sub {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
   color: var(--label-secondary);
-  margin-top: 2px;
+  margin-top: 4px;
 }
 .at-sheet-detent-btn {
-  min-width: 68px;
-  height: 36px;
-  padding: 0 14px;
+  min-width: 60px;
+  height: 30px;
+  padding: 0 11px;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.38);
   border-top-color: rgba(255, 255, 255, 0.72);
   background: var(--lg-fill);
   box-shadow: var(--lg-shadow-soft);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 .at-sheet-scroll {
   flex: 1;
@@ -1127,7 +1159,7 @@ body:not(.at-map-section-visible) #at-map-sheet {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  padding: 12px 14px calc(134px + env(safe-area-inset-bottom));
+  padding: 12px 14px calc(118px + var(--at-sheet-y, 44dvh) + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1533,6 +1565,49 @@ input[type="range"]::-webkit-slider-thumb {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
+#sheet-ai-rec .ai-rec-item,
+#simAction .ai-rec-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.ai-rec-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ai-rec-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7dd3fc;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.ai-rec-gain {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.34);
+}
+.ai-rec-body {
+  font-size: 12.5px;
+  color: #e2e8f0;
+  line-height: 1.42;
+}
+.ai-rec-bench {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: rgba(186, 230, 253, 0.90);
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.10);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+}
 .ai-rec-item p {
   font-size: 12px;
   color: #e2e8f0;
@@ -1573,13 +1648,12 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 #at-dock-wrap.dock-compact {
-  transform: translate3d(0, 6px, 0) scale(0.93);
-  opacity: 0.94;
+  transform: translate3d(0, 4px, 0) scale(0.95);
+  opacity: 0.96;
 }
-#at-dock-wrap.dock-compact .tab .tab-lbl { display: none; }
-#at-dock-wrap.dock-compact #at-bottom-nav { height: 48px; }
-#at-dock-wrap.dock-compact #at-lg-tab-lens { height: 38px; top: 4px; }
-#at-dock-wrap.dock-compact #at-askai-fab { width: 48px; height: 48px; }
+#at-dock-wrap.dock-compact #at-bottom-nav { height: 54px; }
+#at-dock-wrap.dock-compact #at-lg-tab-lens { top: 4px; bottom: 4px; height: auto; }
+#at-dock-wrap.dock-compact #at-askai-fab { width: 52px; height: 52px; }
 
 #at-bottom-nav {
   position: relative;
@@ -1592,7 +1666,7 @@ input[type="range"]::-webkit-slider-thumb {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  touch-action: none;
+  touch-action: pan-y;
   background: var(--lg-fill);
   backdrop-filter: blur(var(--lg-blur)) saturate(195%) brightness(1.06);
   -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(195%) brightness(1.06);
@@ -1600,20 +1674,21 @@ input[type="range"]::-webkit-slider-thumb {
   border-top-color: rgba(255, 255, 255, 0.78);
   box-shadow: var(--lg-shadow);
   contain: layout style;
-  transition: height 0.26s var(--at-ease);
+  transition: height 0.24s var(--at-ease);
 }
 
 #at-lg-tab-lens {
   position: absolute;
   top: 5px;
+  bottom: 5px;
   left: 0;
-  height: 48px;
+  height: auto;
   width: 82px;
   border-radius: 999px;
   pointer-events: none;
   z-index: 1;
-  background: radial-gradient(120% 140% at 50% 15%, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.12) 60%, rgba(186, 230, 253, 0.16) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.76);
+  background: radial-gradient(120% 140% at 50% 15%, rgba(255, 255, 255, 0.40) 0%, rgba(255, 255, 255, 0.14) 60%, rgba(186, 230, 253, 0.18) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
   box-shadow:
     inset 4px 5px 6px rgba(255, 255, 255, 0.45),
     inset -1px -3px 4px rgba(255, 255, 255, 0.38),
@@ -1626,7 +1701,7 @@ input[type="range"]::-webkit-slider-thumb {
   position: relative;
   z-index: 2;
   flex: 1 1 25%;
-  height: 48px;
+  height: 100%;
   background: transparent;
   border: none;
   color: rgba(255, 255, 255, 0.82);
@@ -1954,74 +2029,400 @@ input[type="range"]::-webkit-slider-thumb {
   flex-shrink: 0;
 }
 
-/* Leaflet Custom Liquid Glass Location Pin Icons */
+/* Leaflet Custom Apple Maps iOS 26 Liquid Glass Squircle Pin Icons */
 .at-pin-wrap {
   background: transparent !important;
   border: none !important;
+  pointer-events: none !important;
+  overflow: visible !important;
 }
 .at-state-pin {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding-top: 2px;
   transform: translate3d(0, 0, 0);
   will-change: transform;
   pointer-events: auto;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.at-state-pin * {
+  pointer-events: none;
+}
+.at-pin-badge {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 2.5px;
+  border-radius: 8.5px;
+  background: linear-gradient(160deg, rgba(28, 42, 58, 0.90) 0%, rgba(11, 18, 28, 0.94) 100%);
+  border: 1.1px solid rgba(255, 255, 255, 0.46);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 12px rgba(0, 0, 0, 0.50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s var(--at-ease), box-shadow 0.22s ease;
+}
+.at-pin-tile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), inset 0 -1px 2px rgba(0, 0, 0, 0.22);
+}
+.at-pin-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 46% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.06) 100%);
+  pointer-events: none;
+}
+.at-pin-normal .at-pin-tile {
+  background: linear-gradient(170deg, #74F7B2 0%, #34D972 52%, #1FB855 100%);
+}
+.at-pin-low .at-pin-tile {
+  background: linear-gradient(170deg, #FFE270 0%, #FFB026 54%, #E07E00 100%);
+}
+.at-pin-high .at-pin-tile {
+  background: linear-gradient(170deg, #FF9992 0%, #FF5248 54%, #D9261C 100%);
+}
+.at-pin-glyph {
+  position: relative;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  fill: #08121E;
+  filter: drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.24));
+  pointer-events: none;
+}
+.at-pin-notch {
+  position: relative;
+  z-index: 2;
+  display: block;
+  margin-top: -1.8px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.at-state-pin.at-pin-far .at-pin-badge {
+  width: 21px;
+  height: 21px;
+  padding: 2px;
+  border-radius: 6.5px;
+}
+.at-state-pin.at-pin-far .at-pin-tile {
+  border-radius: 4.5px;
+}
+.at-state-pin.at-pin-far .at-pin-glyph {
+  width: 10.5px;
+  height: 10.5px;
+}
+.at-state-pin.at-pin-far .at-pin-dot {
+  width: 5px;
+  height: 5px;
+}
+.at-state-pin.at-pin-far .at-pin-name {
+  font-size: 9px;
+}
+.at-state-pin.at-pin-far .at-pin-wqi {
+  font-size: 8.5px;
+}
+.at-pin-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 0.5px;
+  border-radius: 50%;
+  background: var(--pin-col, #30D158);
+  border: 1.4px solid rgba(10, 17, 26, 0.94);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.58), 0 1px 4px rgba(0, 0, 0, 0.65);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.at-pin-label {
+  margin-top: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: auto;
+}
+.at-pin-name {
+  font-family: var(--at-font);
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: #FFFFFF;
+  max-width: 146px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.98),
+    0 0 5px rgba(0, 0, 0, 0.92),
+    0 0 1px rgba(0, 0, 0, 1);
+}
+.at-pin-wqi {
+  color: var(--pin-col, #74F7B2);
+  font-weight: 800;
+  font-size: 9.5px;
+}
+.at-pin-sub {
+  margin-top: 1px;
+  font-family: var(--at-font);
+  font-size: 9.2px;
+  font-weight: 600;
+  line-height: 1.18;
+  color: rgba(240, 248, 255, 0.92);
+  max-width: 170px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.98),
+    0 0 5px rgba(0, 0, 0, 0.90);
+}
+
+/* Selected Hero Badge (Apple Maps iOS 26 Expanded Callout Pin) */
+.at-state-pin.active .at-pin-badge {
+  width: 50px;
+  height: 50px;
+  padding: 4px;
+  border-radius: 15px;
+  border-width: 1.35px;
+  border-color: rgba(255, 255, 255, 0.56);
+  background: linear-gradient(160deg, rgba(30, 44, 60, 0.92) 0%, rgba(10, 17, 28, 0.95) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.50),
+    0 10px 24px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.at-state-pin.active .at-pin-tile {
+  border-radius: 11px;
+}
+.at-state-pin.active .at-pin-glyph {
+  width: 23px;
+  height: 23px;
+}
+.at-state-pin.active .at-pin-notch {
+  margin-top: -2.1px;
+}
+.at-state-pin.active .at-pin-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 0.5px;
+  border-width: 1.6px;
+  box-shadow: 0 0 0 1.3px rgba(255, 255, 255, 0.72), 0 0 10px var(--pin-col, #30D158);
+}
+.at-state-pin.active .at-pin-label {
+  margin-top: 3px;
+}
+.at-state-pin.active .at-pin-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.at-state-pin.active .at-pin-sub {
+  font-size: 10px;
+  font-weight: 650;
+  color: rgba(236, 246, 255, 0.95);
+}
+.at-pin-badge:hover {
+  transform: translate3d(0, -2px, 0) scale(1.06);
 }
 .at-pin-pulse {
   position: absolute;
   left: 50%;
-  top: 22px;
-  width: 24px;
-  height: 24px;
-  margin-left: -12px;
-  margin-top: -12px;
+  top: 62px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
   border-radius: 50%;
-  border: 2px solid var(--pin-col, #30d158);
-  background: rgba(48, 209, 88, 0.16);
+  border: 2px solid var(--pin-col, #30D158);
+  background: rgba(255, 255, 255, 0.16);
   animation: atPinPulse 1.8s ease-out infinite;
   pointer-events: none;
 }
 @keyframes atPinPulse {
-  0% { transform: scale(0.55); opacity: 0.9; }
-  100% { transform: scale(1.9); opacity: 0; }
+  0% { transform: scale(0.5); opacity: 0.92; }
+  100% { transform: scale(1.95); opacity: 0; }
 }
-.at-pin-svg {
-  width: 24px;
-  height: 30px;
-  display: block;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
-  transition: transform 0.2s var(--at-ease);
+
+/* State -> District Drill-Down Scope Controls */
+.at-map-hud-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
 }
-.at-state-pin.active .at-pin-svg {
-  transform: scale(1.22) translate3d(0, -2px, 0);
+.at-map-hud-left .at-district-pill {
+  max-width: 100%;
 }
-.at-pin-tag {
-  margin-top: -2px;
-  padding: 1.5px 6px;
-  border-radius: 999px;
-  background: linear-gradient(160deg, rgba(16, 30, 42, 0.88) 0%, rgba(8, 18, 28, 0.78) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.45);
-  color: #ffffff;
+.at-map-scope-row {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.at-map-scope-row::-webkit-scrollbar,
+.at-home-dist-links::-webkit-scrollbar {
+  display: none;
+}
+.at-map-scope-chip,
+.at-scope-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
   font-family: var(--at-font);
-  font-size: 9.5px;
-  font-weight: 750;
-  letter-spacing: 0.01em;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.86);
+  cursor: pointer;
   white-space: nowrap;
-  line-height: 1.25;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
-.at-state-pin.active .at-pin-tag {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.28) 0%, rgba(12, 34, 48, 0.90) 100%);
-  border-color: rgba(125, 211, 252, 0.85);
-  font-size: 10.5px;
-  padding: 2px 8px;
+.at-map-scope-chip.active,
+.at-scope-chip.active {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.15) 100%);
+  border-color: rgba(255, 255, 255, 0.56);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 3px 10px rgba(0, 0, 0, 0.25);
 }
-.at-pin-tag b {
-  color: var(--pin-col, #30d158);
+.at-scope-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 0 10px;
+  scrollbar-width: none;
+}
+.at-scope-strip::-webkit-scrollbar {
+  display: none;
+}
+.at-scope-chip {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.at-home-dist-links {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 8px;
+  margin-top: 8px;
+  padding-bottom: 2px;
+}
+.at-dist-jump-pill {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #f8fafc;
+  font-family: var(--at-font);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.at-dist-jump-pill b {
+  color: #6ee7b7;
   font-weight: 800;
+}
+.at-list-dist-pill {
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(125, 211, 252, 0.40);
+  color: #bae6fd;
+  font-family: var(--at-font);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.at-home-dist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(186, 230, 253, 0.92);
+}
+.at-list-scope-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.at-list-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.at-list-banner-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-family: var(--at-font);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.at-list-banner-btn.primary {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: rgba(125, 211, 252, 0.56);
+  color: #e0f2fe;
+}
+.at-picker-dist-pill {
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  color: #bae6fd;
+  font-family: var(--at-font);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }

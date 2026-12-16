@@ -1,8 +1,8 @@
 {
-  "version": "1.166",
-  "version_code": 166,
+  "version": "1.167",
+  "version_code": 167,
   "apk_url": "https://github.com/gopidharavath43-55/aquatwin-ai/releases/latest/download/AquaTwin-AI.apk",
-  "notes": "\u2022 All-India 36 States & UTs (28 States + 8 UTs) Digital Twin\n\u2022 10-Year (120M: 7+3) GEE Satellite, Rainfall, Reservoir & Groundwater ML/DL models\n\u2022 Live 1-min GEE Telemetry Sync + Liquid Glass State Locate Pin Icons",
+  "notes": "\u2022 Official LGD All-India coverage: All 36 States & UTs (28 States + 8 UTs) and 790 districts\n\u2022 Automatic background 1-min GEE live sync + continuous offline real-time engine (no manual Tap Sync bar)\n\u2022 10Y (120M) GEE XGBoost + Hybrid LSTM-GRU forecasts (+1M/+2M/+6M/+1Y) & Sikkim/India calibration fixes",
   "force": false,
-  "updated_at": "2026-12-04 10:52 IST"
+  "updated_at": "2026-12-16 14:00 IST"
 }

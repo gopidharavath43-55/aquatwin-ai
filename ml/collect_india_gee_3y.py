@@ -14,7 +14,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 # 36 Official Indian States & Union Territories (28 States + 8 UTs)
 # Format: (state, kind, basin, region, map_lat, map_lng, res_lat, res_lng, reservoir_name, cap_tmc, normal_rain_mm, base_gw_mbgl, base_gw_ext_pct, urban_stress)
 INDIA_STATES_36 = [
-    ("Andhra Pradesh", "State", "Krishna-Godavari", "South", 15.9129, 79.7400, 14.4870, 79.3100, "Somasila & Polavaram", 78.00, 966.0, 7.65, 29.8, 0.42),
+    ("Andhra Pradesh", "State", "Krishna-Godavari", "South", 15.9129, 79.7400, 14.4870, 79.3100, "Polavaram & Somasila", 272.60, 966.0, 8.40, 31.5, 0.42),
     ("Arunachal Pradesh", "State", "Brahmaputra", "Northeast", 28.2180, 94.7278, 27.3350, 93.8060, "Ranganadi Hydro Reservoir", 14.20, 2782.0, 2.85, 1.2, 0.14),
     ("Assam", "State", "Brahmaputra", "Northeast", 26.2006, 92.9376, 25.5180, 92.6330, "Kopili / Khandong Reservoir", 18.50, 2298.0, 3.60, 14.2, 0.28),
     ("Bihar", "State", "Ganga", "East", 25.0961, 85.3131, 24.8420, 86.6520, "Indrapuri & Badua Barrage", 22.40, 1205.0, 6.40, 45.8, 0.56),

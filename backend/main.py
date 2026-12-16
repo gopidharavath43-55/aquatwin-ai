@@ -1,13 +1,16 @@
+import asyncio
 import csv
+import json
 import logging
 import math
 import os
 from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
@@ -58,6 +61,8 @@ ALLOWED_ORIGINS = [
     "https://localhost",
     "capacitor://localhost",
     "http://localhost",
+    "http://127.0.0.1:3050",
+    "http://localhost:3050",
     "http://127.0.0.1:4173",
     "http://localhost:4173",
     "http://127.0.0.1:5500",
@@ -67,6 +72,7 @@ ALLOWED_ORIGINS = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "Authorization", "X-App-Client"],
@@ -150,7 +156,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 # 5. Strict input validation & numeric bounds
 class SimulationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    district: str = Field(..., min_length=2, max_length=60, pattern=r"^[A-Za-z0-9\s\-&]+$")
+    district: str = Field(..., min_length=2, max_length=60, pattern=r"^[A-Za-z0-9\s\-&.]+$")
     rainfall_change_pct: float = Field(0.0, ge=-50.0, le=50.0)
     temp_change_c: float = Field(0.0, ge=-3.0, le=5.0)
     pollution_load_pct: float = Field(0.0, ge=-30.0, le=50.0)
@@ -158,6 +164,9 @@ class SimulationRequest(BaseModel):
 
 def find_csv():
     # Restricted strictly to project data directories (never scan user Downloads)
+    live_csv = BASE_DIR / "live_cache" / "india_water_data.csv"
+    if live_csv.exists():
+        return live_csv
     data_dirs = [BASE_DIR.parent / "data", BASE_DIR / "data"]
     for d in data_dirs:
         if d.exists():
@@ -191,27 +200,22 @@ def get_status(turbidity, water_pct):
     return "Normal"
 
 
-def compute_ai_metrics(turbidity, water_pct, ndwi):
-    t = turbidity if turbidity is not None else 1.0
-    w = water_pct if water_pct is not None else 1.5
-    n = ndwi if ndwi is not None else -0.45
-
-    score = 88.0 - max(0.0, (t - 0.95) * 110.0) + min(10.0, w * 2.2) + (n + 0.5) * 20.0
-    wqi_score = round(max(15.0, min(98.0, score)), 1)
-
-    if wqi_score < 55:
-        risk = "High Risk"
-        action = "Deploy sediment filtration & inspect runoff sources immediately."
-    elif wqi_score < 72:
-        risk = "Moderate Risk"
-        action = "Increase weekly monitoring & optimize local reservoir inflow."
-    else:
+def compute_ai_metrics(turbidity, water_pct, ndwi, ndci=-0.05, res_pct=65.0, poll_idx=36.0, gw_ext=48.0):
+    from ml.gee_water_engine import score_real_water_quality
+    t = turbidity if turbidity is not None else 0.72
+    w = water_pct if water_pct is not None else 3.5
+    eff_fill = max(8.0, min(98.5, float(res_pct) * 0.75 + min(40.0, float(w)) * 0.65))
+    status, wqi_score, risk, action = score_real_water_quality(
+        turb=t,
+        ndci=ndci,
+        fill_pct=eff_fill,
+        poll_idx=poll_idx,
+        gw_ext=gw_ext,
+    )
+    if risk == "Safe":
         risk = "Low Risk"
-        action = "Water clarity and storage levels are within safe targets."
-
-    if w < 1.0:
-        action = "Trigger drought conservation plan & prioritize groundwater recharge."
-
+    elif risk == "Moderate":
+        risk = "Moderate Risk"
     return {
         "wqi_score": wqi_score,
         "risk_level": risk,
@@ -264,6 +268,36 @@ def get_live_gee(request: Request):
     return get_live_snapshot()
 
 
+@app.get("/live-gee/stream")
+@limiter.limit("30/minute")
+async def stream_live_gee(request: Request):
+    """Server-Sent Events push stream for automatic background GEE telemetry updates."""
+    from backend.gee_live import get_live_snapshot, wait_for_update
+
+    async def event_gen():
+        snap = await run_in_threadpool(get_live_snapshot)
+        last_seen = int(snap.get("sync_count") or 0)
+        yield f"data: {json.dumps(snap, separators=(',', ':'))}\n\n"
+        while True:
+            if await request.is_disconnected():
+                break
+            changed, next_snap = await run_in_threadpool(wait_for_update, last_seen, 22.0)
+            if await request.is_disconnected():
+                break
+            if changed:
+                last_seen = int(next_snap.get("sync_count") or last_seen)
+                yield f"data: {json.dumps(next_snap, separators=(',', ':'))}\n\n"
+            else:
+                yield ": keepalive\n\n"
+            await asyncio.sleep(0.1)
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.post("/gee/sync-now")
 @limiter.limit("15/minute")
 def trigger_live_gee_sync(request: Request):
@@ -292,13 +326,39 @@ def get_districts(request: Request):
     }
 
 
+@app.get("/states/{state_name}/districts")
+@limiter.limit("30/minute")
+def get_state_districts(state_name: str, request: Request):
+    from backend.gee_live import get_live_snapshot
+    snap = get_live_snapshot()
+    by_state = snap.get("districts_by_state") or {}
+    key_l = state_name.strip().lower()
+    matched_name = next((k for k in by_state if k.lower() == key_l), None)
+    if not matched_name:
+        raise HTTPException(status_code=404, detail="District pack not found for requested state.")
+    items = by_state[matched_name]
+    return {
+        "ok": True,
+        "state": matched_name,
+        "count": len(items),
+        "sync_count": snap.get("sync_count", 0),
+        "last_sync_ist": snap.get("last_sync_ist"),
+        "datasets": snap.get("datasets", {}),
+        "districts": items,
+    }
+
+
 @app.post("/simulate")
 @limiter.limit("20/minute")
 def simulate_digital_twin(request: Request, req: SimulationRequest):
-    records = load_all_districts()
+    from backend.gee_live import get_live_snapshot
+    snap = get_live_snapshot()
+    records = list(snap.get("states") or load_all_districts())
+    for items in (snap.get("districts_by_state") or {}).values():
+        records.extend(items or [])
     req_key = req.district.strip().lower()
     target = next(
-        (d for d in records if str(d.get("state") or d.get("district") or "").lower() == req_key),
+        (d for d in records if str(d.get("district") or d.get("state") or "").lower() == req_key),
         None,
     )
     if not target:
@@ -360,7 +420,7 @@ import json as _cloud_json
 import os as _cloud_os
 import re as _cloud_re
 
-_CLOUD_DISTRICT_RE = _cloud_re.compile(r"^[A-Za-z0-9\s\-&]{2,64}$")
+_CLOUD_DISTRICT_RE = _cloud_re.compile(r"^[A-Za-z0-9\s\-&.]{2,64}$")
 _CLOUD_TOKEN = _cloud_os.environ.get("AQUATWIN_CLIENT_TOKEN", "aquatwin-v1")
 
 @app.get("/forecast/{district}")
@@ -378,8 +438,11 @@ def cloud_multimodal_forecast(district: str, request: Request):
 
     bundle = _cloud_json.loads(pred_file.read_text(encoding="utf-8"))
     key = clean.lower()
-    for item in (bundle.get("states") or bundle.get("districts") or []):
-        item_name = str(item.get("state") or item.get("district") or "")
+    pool = list(bundle.get("states") or bundle.get("districts") or [])
+    for items in (bundle.get("state_districts") or {}).values():
+        pool.extend(items or [])
+    for item in pool:
+        item_name = str(item.get("district") or item.get("state") or "")
         if item_name.lower() == key:
             return {
                 "ok": True,

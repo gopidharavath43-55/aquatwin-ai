@@ -23,10 +23,11 @@ vlock = subprocess.run([sys.executable, str(ROOT / "ml" / "verify_data_lock.py")
 check(vlock.returncode == 0, "Layer 1: HMAC-SHA256 data/model ledger authentic & 0 secret leaks", f"Layer 1: verify_data_lock failed: {vlock.stdout.strip()} {vlock.stderr.strip()}")
 
 # Layer 2: Runtime Anti-Tamper, Freeze, XSS & CSP/HSTS Headers
-for rel in ["mobile-app/index.html", "mobile-app/www/index.html", "mobile-app/android/app/src/main/assets/public/index.html"]:
-    p = ROOT / rel
-    txt = p.read_text(encoding="utf-8", errors="ignore") if p.exists() else ""
-    ok = all(tok in txt for tok in ["AQUATWIN_RUNTIME_SECURITY_START", "Object.freeze", "atEscapeHtml", "atIsTrustedApkUrl"])
+for rel in ["mobile-app", "mobile-app/www", "mobile-app/android/app/src/main/assets/public"]:
+    p_html = ROOT / rel / "index.html"
+    p_app = ROOT / rel / "js" / "app.js"
+    txt = (p_html.read_text(encoding="utf-8", errors="ignore") if p_html.exists() else "") + "\n" + (p_app.read_text(encoding="utf-8", errors="ignore") if p_app.exists() else "")
+    ok = p_html.exists() and all(tok in txt for tok in ["AQUATWIN_RUNTIME_SECURITY_START", "Object.freeze", "atEscapeHtml", "atIsTrustedApkUrl"])
     check(ok, f"Layer 2: Runtime Security Shield active in {rel}", f"Layer 2: Runtime Security Shield incomplete in {rel}")
 
 for rel in ["vercel.json", "mobile-app/www/vercel.json"]:

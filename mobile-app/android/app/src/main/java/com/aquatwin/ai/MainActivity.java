@@ -13,8 +13,8 @@ import java.lang.reflect.Method;
 
 // AQUATWIN_NATIVE_SECURITY_V1 + 120HZ_FAST_RESPONSE
 public class MainActivity extends BridgeActivity {
-    // Set to false temporarily only if you need to take demo screenshots
-    private static final boolean ENABLE_SCREEN_CAPTURE_LOCK = true;
+    // Disabled so screenshots and screen recording work normally in the app
+    private static final boolean ENABLE_SCREEN_CAPTURE_LOCK = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,12 +24,14 @@ public class MainActivity extends BridgeActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         requestHighRefreshRate();
 
-        // 2. Block unauthorized screenshots, screen recording & Recent Apps preview leaks
+        // 2. Allow screenshots, screen recording & Recent Apps previews
         if (ENABLE_SCREEN_CAPTURE_LOCK) {
             getWindow().setFlags(
                 WindowManager.LayoutParams.FLAG_SECURE,
                 WindowManager.LayoutParams.FLAG_SECURE
             );
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
 
         // 3. Disable remote Chrome DevTools WebView debugging in production

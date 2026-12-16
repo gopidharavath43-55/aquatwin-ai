@@ -1,0 +1,27 @@
+state,district,state_type,region,latitude,longitude,ndwi_mean,ndmi_proxy,turbidity_index,water_coverage_pct,rainfall_mm,temp_c,gw_depth_mbgl,gw_extraction_pct,reservoir_name,res_storage_pct,wqi_score,last_satellite_sync
+Andhra Pradesh,Alluri Sitharama Raju,District,South,17.743,82.06,0.6755,0.2837,0.5297,6.5562,18.4,16.8,2.21,3.1,Donkarayi & Upper Sileru,87.1,93.5,2026-12-16 14:21:17 IST
+Andhra Pradesh,Anakapalli,District,South,17.6913,83.0039,0.5021,0.2357,0.6022,4.0063,21.6,21.0,2.08,29.0,Raiwada & Thandava,77.9,89.7,2026-12-16 14:21:17 IST
+Andhra Pradesh,Ananthapuramu,District,South,14.6819,77.6006,0.304,-0.0153,0.6843,7.0149,1.4,20.1,9.14,35.4,Mid Pennar & Chitravathi,48.5,76.1,2026-12-16 14:21:17 IST
+Andhra Pradesh,Annamayya,District,South,14.054,78.751,0.4364,-0.0041,0.6944,3.8912,8.0,19.8,9.26,40.4,Veligallu & Pincha Dam,62.7,82.3,2026-12-16 14:21:17 IST
+Andhra Pradesh,Bapatla,District,South,15.9044,80.4675,0.3828,0.2206,0.783,3.4838,11.5,21.7,1.44,21.1,Krishna Vellaturu & Kommamur,18.4,62.6,2026-12-16 14:21:17 IST
+Andhra Pradesh,Chittoor,District,South,13.2172,79.1003,0.5602,0.1519,0.6075,1.0539,17.2,20.3,9.04,55.8,Krishnapuram & NTR Jalasayam,34.6,80.6,2026-12-16 14:21:17 IST
+Andhra Pradesh,Dr. B.R. Ambedkar Konaseema,District,South,16.5787,82.0061,0.306,0.197,0.9685,8.8049,14.5,21.3,2.95,18.1,Gautami Godavari (Kothapeta),61.2,69.3,2026-12-16 14:21:17 IST
+Andhra Pradesh,East Godavari,District,South,17.0005,81.804,0.3631,0.1583,0.9667,23.0884,12.4,20.3,4.51,32.7,Dowleswaram Barrage,55.8,67.0,2026-12-16 14:21:17 IST
+Andhra Pradesh,Eluru,District,South,16.7107,81.0952,0.4059,0.1596,0.9702,8.5092,11.9,20.4,4.64,31.6,Tammileru & Polavaram,78.1,68.5,2026-12-16 14:21:17 IST
+Andhra Pradesh,Guntur,District,South,16.3067,80.4365,0.3268,0.0801,0.8399,4.5612,12.4,19.8,2.84,30.5,Vaikuntapuram & Amaravati,13.7,60.8,2026-12-16 14:21:17 IST
+Andhra Pradesh,Kakinada,District,South,16.9891,82.2475,0.4527,0.2701,0.6209,40.7582,17.8,21.2,3.6,22.6,Yeleru Reservoir,93.8,88.9,2026-12-16 14:21:17 IST
+Andhra Pradesh,Krishna,District,South,16.1875,81.1389,0.3771,0.2357,0.7393,9.9152,8.6,22.6,1.52,16.2,Puligadda Inland Aqueduct,42.4,73.8,2026-12-16 14:21:17 IST
+Andhra Pradesh,Kurnool,District,South,15.8281,78.0373,0.3597,0.0341,0.6545,6.2232,0.2,19.9,9.68,48.5,Sunkesula & Tungabhadra,61.7,68.3,2026-12-16 14:21:17 IST
+Andhra Pradesh,NTR,District,South,16.5062,80.648,0.4414,0.1132,0.7557,9.3667,10.0,20.0,2.5,31.7,Prakasam Barrage (Vijayawada),45.7,74.9,2026-12-16 14:21:17 IST
+Andhra Pradesh,Nandyal,District,South,15.4786,78.4836,0.3732,0.1455,0.651,23.0031,3.7,19.0,9.0,42.5,Velugodu & Telugu Ganga,85.9,86.8,2026-12-16 14:21:17 IST
+Andhra Pradesh,Palnadu,District,South,16.235,80.049,0.2844,0.1021,0.7315,9.6498,9.9,19.0,8.62,50.6,Pulichintala & Nagarjuna Right,72.0,80.6,2026-12-16 14:21:17 IST
+Andhra Pradesh,Parvathipuram Manyam,District,South,18.783,83.427,0.5128,0.2165,0.6979,8.3847,13.9,19.6,1.95,14.8,Thotapalli Barrage,54.2,81.9,2026-12-16 14:21:17 IST
+Andhra Pradesh,Prakasam,District,South,15.5057,80.0499,0.4396,0.0611,0.6609,8.474,17.3,21.4,9.48,47.6,Gundlakamma & Rallapadu,60.3,73.5,2026-12-16 14:21:17 IST
+Andhra Pradesh,Sri Potti Sriramulu Nellore,District,South,14.4426,79.9865,0.3846,0.1292,0.6406,18.9087,37.4,22.8,6.69,29.3,Somasila & Pennar Barrage,71.6,75.5,2026-12-16 14:21:17 IST
+Andhra Pradesh,Sri Sathya Sai,District,South,14.167,77.81,0.4163,0.0406,0.6631,14.9172,4.7,19.0,11.3,62.5,Pennar Ahobilam (PABR),65.4,81.8,2026-12-16 14:21:17 IST
+Andhra Pradesh,Srikakulam,District,South,18.2949,83.8938,0.4433,0.1965,0.6764,16.7078,20.9,21.8,2.31,18.7,Gotta Barrage & Madduvalasa,77.4,84.4,2026-12-16 14:21:17 IST
+Andhra Pradesh,Tirupati,District,South,13.6288,79.4192,0.3156,0.2033,0.7202,0.4853,13.3,20.4,8.75,43.8,Kalyani Dam (Tirupati),24.6,69.4,2026-12-16 14:21:17 IST
+Andhra Pradesh,Visakhapatnam,District,South,17.6868,83.2185,0.4465,0.1847,0.6816,7.2274,22.7,22.9,3.34,27.4,Meghadrigedda & Mudasarlova,84.9,76.6,2026-12-16 14:21:17 IST
+Andhra Pradesh,Vizianagaram,District,South,18.1067,83.3956,0.4392,0.2398,0.8059,9.5513,13.6,21.5,2.88,21.0,Thatipudi Reservoir,85.4,78.8,2026-12-16 14:21:17 IST
+Andhra Pradesh,West Godavari,District,South,16.5449,81.5212,0.3584,0.23,0.7482,5.7191,11.1,20.9,2.26,15.4,Vasishta Godavari (Narsapur Inland),33.4,69.3,2026-12-16 14:21:17 IST
+Andhra Pradesh,YSR Kadapa,District,South,14.4673,78.8242,0.5654,-0.0458,0.6213,10.13,10.0,21.2,7.64,40.0,Gandikota & Mylavaram Dams,62.1,85.6,2026-12-16 14:21:17 IST

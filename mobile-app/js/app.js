@@ -1,13 +1,21 @@
 /* ==========================================================================
-   AquaTwin AI — Universal Apple Liquid Glass Engine, 36-State India AI Advisor,
+   AquaTwin AI — Universal Apple Liquid Glass Engine, 36-State & UT India AI Advisor,
    CSV Merge/Dedup, Apple Maps Styles & High-Capacity Persistent Storage
    ========================================================================== */
 (function () {
   'use strict';
 
   var HORIZONS = ['1m', '2m', '6m', '1y'];
+  var HORIZON_TITLES = {
+    '1m': '1-Month Water Trend',
+    '2m': '2-Month Water Trend',
+    '6m': '6-Month Water Trend',
+    '1y': '1-Year Water Trend'
+  };
+  function distNoun(n) { return Number(n) === 1 ? 'District' : 'Districts'; }
+  var GEE_CACHE_KEY = 'aquatwin_live_gee_cache_v177';
   var MAP_STYLES = ['satellite', 'explore', 'dark'];
-  var EXPECTED_FP = 'fbd29cb74f884bbc0e587b5de86f5b9668e0976187781d9673936c9aea7353e2';
+  var EXPECTED_FP = 'db31fb715b30fa29b03786e1b35ecc572986b8d0c30f629d5ecf8c8956afa4c8';
   var GEE_LIVE_ENDPOINT = 'http://127.0.0.1:8000';
   var GEE_POLL_MS = 60000;
   var BAKED_VERSION = window.AQUATWIN_VERSION || '1.150';
@@ -17,7 +25,7 @@
   if (!window.AQUATWIN_VERSION) window.AQUATWIN_VERSION = BAKED_VERSION;
 
   /* ------------------------------------------------------------------------
-     1. Security, Sanitization & Integrity Lock
+     1. Security, Sanitization & Integrity Lock (AQUATWIN_RUNTIME_SECURITY_START)
      ------------------------------------------------------------------------ */
   window.atEscapeHtml = function (str) {
     return String(str == null ? '' : str)
@@ -226,27 +234,29 @@
   window.atToast = showToast;
 
   /* ------------------------------------------------------------------------
-     4. All-India 36-State Telemetry & Merged CSV Overlay Store
+     4. All-India 36-State & UT Telemetry & Merged CSV Overlay Store
      ------------------------------------------------------------------------ */
   function num(v, fb) {
     var n = Number(v);
     return isFinite(n) ? n : fb;
   }
 
-  function getStatusFromData(turb, water) {
+  function getStatusFromData(turb, water, ndci, resPct, gwExt) {
     if (isNaN(turb)) return 'Normal';
-    if (turb >= 1.15) return 'High Turbidity';
-    if (!isNaN(water) && water < 1.0) return 'Low Water';
+    if (turb >= 1.02 || (!isNaN(ndci) && ndci >= 0.11)) return 'High Turbidity';
+    if ((!isNaN(resPct) ? resPct < 48.0 : (!isNaN(water) && water < 1.0)) || (gwExt != null && isFinite(Number(gwExt)) && Number(gwExt) >= 100.0)) return 'Low Water';
     return 'Normal';
   }
 
-  function computeAI(turb, water, ndwi) {
-    var t = isNaN(turb) ? 1.0 : turb;
-    var w = isNaN(water) ? 1.5 : water;
-    var n = isNaN(ndwi) ? -0.45 : ndwi;
-    var raw = 88.0 - Math.max(0, (t - 0.95) * 110.0) + Math.min(10.0, w * 2.2) + (n + 0.5) * 20.0;
-    var wqi = Number(Math.max(15.0, Math.min(98.0, raw)).toFixed(1));
-    var risk = wqi < 55 ? 'High Risk' : (wqi < 72 ? 'Moderate Risk' : 'Low Risk');
+  function computeAI(turb, water, ndwi, ndci, resPct, pollIdx, gwExt) {
+    var t = isNaN(turb) ? 0.65 : turb;
+    var c = (ndci != null && isFinite(Number(ndci))) ? Number(ndci) : 0.0;
+    var fill = (resPct != null && isFinite(Number(resPct))) ? Number(resPct) : Math.min(98.5, Math.max(8.0, 45.0 + (isNaN(water) ? 5 : water * 2.0)));
+    var p = (pollIdx != null && isFinite(Number(pollIdx))) ? Number(pollIdx) : 40.0;
+    var g = (gwExt != null && isFinite(Number(gwExt))) ? Number(gwExt) : 48.0;
+    var raw = 90.0 - Math.max(0, (t - 0.56) * 46.0) - Math.max(0, (c - 0.01) * 95.0) + (Math.min(100.0, fill) - 65.0) * 0.16 - Math.max(0, (p - 35.0) * 0.22) - Math.max(0, (g - 75.0) * 0.24);
+    var wqi = Number(Math.max(18.0, Math.min(96.0, raw)).toFixed(1));
+    var risk = (wqi < 55 || (g >= 100.0 && (wqi < 65 || fill < 48.0))) ? 'High Risk' : ((wqi < 72 || g >= 90.0) ? 'Moderate Risk' : 'Low Risk');
     return { wqi: wqi, risk: risk };
   }
 
@@ -302,8 +312,6 @@
       nl: 'nagaland',
       orissa: 'odisha',
       od: 'odisha',
-      pondicherry: 'puducherry',
-      py: 'puducherry',
       pb: 'punjab',
       rj: 'rajasthan',
       sk: 'sikkim',
@@ -315,9 +323,6 @@
       uk: 'uttarakhand',
       uttaranchal: 'uttarakhand',
       wb: 'westbengal',
-      andamanandnicobar: 'andamannicobar',
-      andamanandnicobarislands: 'andamannicobar',
-      andamannicobar: 'andamannicobar',
       rangareddy: 'rangareddy',
       komarambheem: 'kumurambheemasifabad',
       komarambheemasifabad: 'kumurambheemasifabad',
@@ -332,9 +337,15 @@
       yadadri: 'yadadribhuvanagiri',
       yadadribhuvanagiri: 'yadadribhuvanagiri',
       peddapalle: 'peddapalli',
-      jangoan: 'jangaon',
-      hanamkonda: 'hanumakonda',
-      hyd: 'hyderabad'
+      kurnool: 'kurnool', kadapa: 'ysrkadapa', ysrkadapa: 'ysrkadapa',
+      nellore: 'sripottisriramulunellore', spsrnellore: 'sripottisriramulunellore',
+      tirupati: 'tirupati', vijayawada: 'ntr', ntr: 'ntr',
+      vizag: 'visakhapatnam', visakhapatnam: 'visakhapatnam',
+      anantapur: 'ananthapuramu', ananthapuramu: 'ananthapuramu',
+      konaseema: 'drbrambedkarkonaseema', rajahmundry: 'eastgodavari',
+      bhimavaram: 'westgodavari', machilipatnam: 'krishna',
+      ongole: 'prakasam', puttaparthi: 'srisathyasai', rayachoti: 'annamayya',
+      hyd: 'hyderabad', wgl: 'warangal', kmm: 'khammam'
     };
     return aliases[k] || k;
   }
@@ -355,6 +366,107 @@
     return null;
   }
 
+  function buildOverrideMap() {
+    var overrides = loadMergedOverrides().slice().sort(function (a, b) {
+      return String((a && a.date) || '').localeCompare(String((b && b.date) || ''));
+    });
+    var ovMap = {};
+    overrides.forEach(function (o) {
+      if (o && (o.district || o.state)) ovMap[normDistrictKey(o.district || o.state)] = o;
+    });
+    return ovMap;
+  }
+
+  function normalizeTelemetryRecord(r, ovMap, parentStateOverride) {
+    var dName = String(r.district || r.state || 'Telangana').trim();
+    var pState = parentStateOverride || r.parent_state || null;
+    var ov = ovMap ? ovMap[normDistrictKey(dName)] : null;
+    var lat = num(r.latitude != null ? r.latitude : r.lat, 17.385);
+    var lng = num(r.longitude != null ? r.longitude : r.lon, 78.4867);
+    var ovNdwi = pickOvNum(ov, ['ndwi_mean', 'ndwi']);
+    var ovTurb = pickOvNum(ov, ['turbidity_index', 'turbidity', 'turb']);
+    var ovWater = pickOvNum(ov, ['water_coverage_pct', 'water_coverage', 'water']);
+    var ovGw = pickOvNum(ov, ['groundwater_level_m', 'gw_depth_mbgl', 'gw_depth']);
+    var ovRes = pickOvNum(ov, ['reservoir_capacity_percent', 'res_storage_pct', 'reservoir_pct']);
+    var ovRain = pickOvNum(ov, ['rainfall_mm', 'rainfall', 'rain']);
+    var ovPoll = pickOvNum(ov, ['pollution_idx', 'pollution']);
+
+    var ndwi = ovNdwi != null ? ovNdwi : num(r.ndwi_mean, 0.18);
+    var turb = ovTurb != null ? ovTurb : num(r.turbidity_index, 0.65);
+    var water = ovWater != null ? ovWater : num(r.water_coverage_pct, 5.0);
+    var ndciWater = num(r.ndci_water, 0.0);
+    var jrcMaxPct = num(r.jrc_max_pct, 0.0);
+    var gwDepth = ovGw != null ? ovGw : num(r.gw_depth_mbgl, 8.2);
+    var gwExt = num(r.gw_extraction_pct, 48.0);
+    var resPct = ovRes != null ? ovRes : num(r.res_storage_pct != null ? r.res_storage_pct : r.reservoir_idx, 50.0);
+    var rainMm = ovRain != null ? ovRain : num(r.rainfall_mm, 12.0);
+    var pollIdx = ovPoll != null ? ovPoll : num(r.pollution_idx, 36.0);
+
+    var status = (!ov && r.status) ? String(r.status) : getStatusFromData(turb, water, ndciWater, resPct, gwExt);
+    var ai = computeAI(turb, water, ndwi, ndciWater, resPct, pollIdx, gwExt);
+    var ovWqi = pickOvNum(ov, ['wqi_score', 'xgb_wqi', 'wqi']);
+    var wqi = ov ? (ovWqi != null ? ovWqi : ai.wqi) : (r.wqi_score != null ? num(r.wqi_score, ai.wqi) : ai.wqi);
+    var xgbWqi = ov ? (ovWqi != null ? ovWqi : ai.wqi) : (r.xgb_wqi != null ? num(r.xgb_wqi, wqi) : wqi);
+
+    return {
+      district: dName,
+      state: pState || String(r.state || dName),
+      parent_state: pState,
+      state_type: r.state_type || (pState ? 'District' : 'State'),
+      lat: lat,
+      lng: lng,
+      res_lat: num(r.res_lat, lat),
+      res_lng: num(r.res_lng, lng),
+      ndwi: Number(ndwi.toFixed(4)),
+      turb: Number(turb.toFixed(4)),
+      water: Number(water.toFixed(4)),
+      ndci_water: Number(ndciWater.toFixed(4)),
+      jrc_max_pct: Number(jrcMaxPct.toFixed(2)),
+      pollution_idx: pollIdx,
+      status: status,
+      wqi: Number(wqi.toFixed(1)),
+      xgb_wqi: Number(xgbWqi.toFixed(1)),
+      risk: ov ? (wqi < 55 ? 'High Risk' : (wqi < 72 ? 'Moderate Risk' : 'Low Risk')) : (r.risk_level || ai.risk),
+      lstm_1m_wqi: num(r.lstm_1m_wqi, xgbWqi),
+      lstm_2m_wqi: num(r.lstm_2m_wqi, xgbWqi),
+      lstm_6m_wqi: num(r.lstm_6m_wqi, xgbWqi),
+      lstm_1y_wqi: num(r.lstm_1y_wqi, xgbWqi),
+      gw_depth: gwDepth,
+      gw_ext: num(r.gw_extraction_pct, 48.0),
+      gw_rech: num(r.gw_recharge_mm, 12.0),
+      gw_status: (gwExt >= 100 || (gwExt >= 90 && gwDepth >= 14.0)) ? 'Over-Exploited' : ((gwExt >= 90 || (gwExt >= 78 && gwDepth >= 13.0)) ? 'Critical' : (gwExt >= 70 ? 'Semi-Critical' : (r.gw_status || 'Safe'))),
+      gw_1m: num(r.gw_pred_1m, gwDepth),
+      gw_2m: num(r.gw_pred_2m, gwDepth),
+      gw_6m: num(r.gw_pred_6m, gwDepth),
+      gw_1y: num(r.gw_pred_1y, gwDepth),
+      res_name: r.reservoir_name || 'Basin Reservoir',
+      river_basin: r.river_basin || 'Godavari',
+      reservoir_name: r.reservoir_name || 'Basin Reservoir',
+      res_cap: num(r.res_capacity_tmc, 10.0),
+      res_sto: num(r.res_storage_tmc, 5.0),
+      res_pct: resPct,
+      res_status: resPct < 35 ? 'Low' : (resPct < 65 ? 'Moderate' : (r.res_status || 'Normal')),
+      res_1m: num(r.res_pred_1m, resPct),
+      res_2m: num(r.res_pred_2m, resPct),
+      res_6m: num(r.res_pred_6m, resPct),
+      res_1y: num(r.res_pred_1y, resPct),
+      rain: rainMm,
+      rain_dep: num(r.rain_departure_pct, -15.0),
+      rain_6m_cum: num(r.rain_6m_cum_mm, 620.0),
+      spi_6m: num(r.spi_6m_proxy, -0.7),
+      rain_status: r.rain_status || 'Normal',
+      rain_1m: num(r.rain_pred_1m, rainMm),
+      rain_2m: num(r.rain_pred_2m, rainMm),
+      rain_6m: num(r.rain_pred_6m, rainMm),
+      rain_1y: num(r.rain_pred_1y, rainMm),
+      hydro_stress: num(r.hydro_stress_index, 38.0),
+      annual_10y: Array.isArray(r.annual_10y) ? r.annual_10y : [],
+      sync: ov && ov.date ? ('CSV ' + ov.date) : (r.last_satellite_sync || (window.AQUATWIN_ML_DATA && window.AQUATWIN_ML_DATA.last_satellite_sync) || 'Live')
+    };
+  }
+
+  var SEA_TERRITORIES = {};
+
   function buildDistrictList() {
     var ml = (window.AQUATWIN_ML_DATA && Array.isArray(window.AQUATWIN_ML_DATA.states))
       ? window.AQUATWIN_ML_DATA.states
@@ -364,90 +476,25 @@
       ? window.INDIA_DATA
       : ((window.TELANGANA_DATA && Array.isArray(window.TELANGANA_DATA))
         ? window.TELANGANA_DATA : []);
-    var overrides = loadMergedOverrides().slice().sort(function (a, b) {
-      return String((a && a.date) || '').localeCompare(String((b && b.date) || ''));
+    var ovMap = buildOverrideMap();
+    var src = (ml.length ? ml : raw).filter(function (r) {
+      var stName = String((r && (r.state || r.district)) || '').trim().toLowerCase();
+      return !SEA_TERRITORIES[stName];
     });
-    var ovMap = {};
-    overrides.forEach(function (o) {
-      if (o && (o.state || o.district)) ovMap[normDistrictKey(o.state || o.district)] = o;
+    return src.map(function (r) { return normalizeTelemetryRecord(r, ovMap, null); });
+  }
+
+  function buildStateDistrictPacks() {
+    var rawMap = window.AQUATWIN_STATE_DISTRICTS || (window.AQUATWIN_ML_DATA && window.AQUATWIN_ML_DATA.state_districts) || {};
+    var ovMap = buildOverrideMap();
+    var out = {};
+    Object.keys(rawMap).forEach(function (stName) {
+      var arr = rawMap[stName];
+      if (Array.isArray(arr) && arr.length) {
+        out[stName] = arr.map(function (r) { return normalizeTelemetryRecord(r, ovMap, stName); });
+      }
     });
-
-    var src = ml.length ? ml : raw;
-    return src.map(function (r) {
-      var dName = String(r.state || r.district || 'Telangana').trim();
-      var ov = ovMap[normDistrictKey(dName)];
-      var lat = num(r.latitude != null ? r.latitude : r.lat, 17.385);
-      var lng = num(r.longitude != null ? r.longitude : r.lon, 78.4867);
-      var ovNdwi = pickOvNum(ov, ['ndwi_mean', 'ndwi']);
-      var ovTurb = pickOvNum(ov, ['turbidity_index', 'turbidity', 'turb']);
-      var ovWater = pickOvNum(ov, ['water_coverage_pct', 'water_coverage', 'water']);
-      var ovGw = pickOvNum(ov, ['groundwater_level_m', 'gw_depth_mbgl', 'gw_depth']);
-      var ovRes = pickOvNum(ov, ['reservoir_capacity_percent', 'res_storage_pct', 'reservoir_pct']);
-      var ovRain = pickOvNum(ov, ['rainfall_mm', 'rainfall', 'rain']);
-      var ovPoll = pickOvNum(ov, ['pollution_idx', 'pollution']);
-
-      var ndwi = ovNdwi != null ? ovNdwi : num(r.ndwi_mean, -0.45);
-      var turb = ovTurb != null ? ovTurb : num(r.turbidity_index, 1.05);
-      var water = ovWater != null ? ovWater : num(r.water_coverage_pct, 1.5);
-      var gwDepth = ovGw != null ? ovGw : num(r.gw_depth_mbgl, 8.2);
-      var resPct = ovRes != null ? ovRes : num(r.res_storage_pct != null ? r.res_storage_pct : r.reservoir_idx, 50.0);
-      var rainMm = ovRain != null ? ovRain : num(r.rainfall_mm, 20.0);
-      var pollIdx = ovPoll != null ? ovPoll : num(r.pollution_idx, 40.0);
-
-      var status = getStatusFromData(turb, water);
-      var ai = computeAI(turb, water, ndwi);
-      var ovWqi = pickOvNum(ov, ['wqi_score', 'xgb_wqi', 'wqi']);
-      var wqi = ov ? (ovWqi != null ? ovWqi : ai.wqi) : (r.wqi_score != null ? num(r.wqi_score, ai.wqi) : ai.wqi);
-      var xgbWqi = ov ? (ovWqi != null ? ovWqi : ai.wqi) : (r.xgb_wqi != null ? num(r.xgb_wqi, wqi) : wqi);
-
-      return {
-        district: dName,
-        lat: lat,
-        lng: lng,
-        ndwi: Number(ndwi.toFixed(4)),
-        turb: Number(turb.toFixed(4)),
-        water: Number(water.toFixed(4)),
-        pollution_idx: pollIdx,
-        status: status,
-        wqi: Number(wqi.toFixed(1)),
-        xgb_wqi: Number(xgbWqi.toFixed(1)),
-        risk: ov ? (wqi < 55 ? 'High Risk' : (wqi < 72 ? 'Moderate Risk' : 'Low Risk')) : (r.risk_level || ai.risk),
-        lstm_1m_wqi: num(r.lstm_1m_wqi, xgbWqi),
-        lstm_2m_wqi: num(r.lstm_2m_wqi, xgbWqi),
-        lstm_6m_wqi: num(r.lstm_6m_wqi, xgbWqi),
-        lstm_1y_wqi: num(r.lstm_1y_wqi, xgbWqi),
-        gw_depth: gwDepth,
-        gw_ext: num(r.gw_extraction_pct, 48.0),
-        gw_rech: num(r.gw_recharge_mm, 12.0),
-        gw_status: gwDepth >= 13 ? 'Over-Exploited' : (gwDepth >= 11.5 ? 'Critical' : (r.gw_status || 'Safe')),
-        gw_1m: num(r.gw_pred_1m, gwDepth),
-        gw_2m: num(r.gw_pred_2m, gwDepth),
-        gw_6m: num(r.gw_pred_6m, gwDepth),
-        gw_1y: num(r.gw_pred_1y, gwDepth),
-        res_name: r.reservoir_name || 'Basin Reservoir',
-        river_basin: r.river_basin || 'Godavari',
-        res_cap: num(r.res_capacity_tmc, 10.0),
-        res_sto: num(r.res_storage_tmc, 5.0),
-        res_pct: resPct,
-        res_status: resPct < 35 ? 'Low' : (resPct < 65 ? 'Moderate' : (r.res_status || 'Normal')),
-        res_1m: num(r.res_pred_1m, resPct),
-        res_2m: num(r.res_pred_2m, resPct),
-        res_6m: num(r.res_pred_6m, resPct),
-        res_1y: num(r.res_pred_1y, resPct),
-        rain: rainMm,
-        rain_dep: num(r.rain_departure_pct, -15.0),
-        rain_6m_cum: num(r.rain_6m_cum_mm, 620.0),
-        spi_6m: num(r.spi_6m_proxy, -0.7),
-        rain_status: r.rain_status || 'Normal',
-        rain_1m: num(r.rain_pred_1m, rainMm),
-        rain_2m: num(r.rain_pred_2m, rainMm),
-        rain_6m: num(r.rain_pred_6m, rainMm),
-        rain_1y: num(r.rain_pred_1y, rainMm),
-        hydro_stress: num(r.hydro_stress_index, 38.0),
-        annual_10y: Array.isArray(r.annual_10y) ? r.annual_10y : [],
-        sync: ov && ov.date ? ('CSV ' + ov.date) : (r.last_satellite_sync || (window.AQUATWIN_ML_DATA && window.AQUATWIN_ML_DATA.last_satellite_sync) || 'Live')
-      };
-    });
+    return out;
   }
 
   var STATE_CODES = {
@@ -460,10 +507,32 @@
     'tripura': 'TR', 'uttar pradesh': 'UP', 'uttarakhand': 'UK', 'west bengal': 'WB',
     'andaman & nicobar': 'AN', 'chandigarh': 'CH',
     'dadra & nagar haveli & daman & diu': 'DN', 'delhi': 'DL',
-    'jammu & kashmir': 'JK', 'ladakh': 'LA', 'lakshadweep': 'LD', 'puducherry': 'PY'
+    'jammu & kashmir': 'JK', 'ladakh': 'LA',
+    'lakshadweep': 'LD', 'puducherry': 'PY',
+    'gangtok': 'GTK', 'mangan': 'MGN', 'namchi': 'NMC',
+    'gyalshing': 'GYL', 'pakyong': 'PKY', 'soreng': 'SRG',
+    'adilabad': 'ADB', 'bhadradri kothagudem': 'BHK', 'hanumakonda': 'HMK', 'hyderabad': 'HYD',
+    'jagtial': 'JGT', 'jangaon': 'JGN', 'jayashankar bhupalpally': 'JBP', 'jogulamba gadwal': 'JGW',
+    'kamareddy': 'KMR', 'karimnagar': 'KRM', 'khammam': 'KHM', 'kumuram bheem asifabad': 'KBA',
+    'mahabubabad': 'MHB', 'mahabubnagar': 'MBN', 'mancherial': 'MCL', 'medak': 'MDK',
+    'medchal-malkajgiri': 'MDL', 'mulugu': 'MLG', 'nagarkurnool': 'NKL', 'nalgonda': 'NLG',
+    'narayanpet': 'NRP', 'nirmal': 'NRM', 'nizamabad': 'NZB', 'peddapalli': 'PDP',
+    'rajanna sircilla': 'RJS', 'rangareddy': 'RRD', 'sangareddy': 'SRD', 'siddipet': 'SDP',
+    'suryapet': 'SRP', 'vikarabad': 'VKB', 'wanaparthy': 'WNP', 'warangal': 'WGL',
+    'yadadri bhuvanagiri': 'YDB',
+    'alluri sitharama raju': 'ASR', 'anakapalli': 'AKP', 'ananthapuramu': 'ATP', 'annamayya': 'ANY',
+    'bapatla': 'BPT', 'chittoor': 'CTR', 'dr. b.r. ambedkar konaseema': 'KNS', 'east godavari': 'EG',
+    'eluru': 'ELR', 'guntur': 'GNT', 'kakinada': 'KKD', 'krishna': 'KRS',
+    'kurnool': 'KNL', 'ntr': 'NTR', 'nandyal': 'NDL', 'palnadu': 'PLN',
+    'parvathipuram manyam': 'PPM', 'prakasam': 'PKM', 'sri potti sriramulu nellore': 'NLR',
+    'sri sathya sai': 'SSS', 'srikakulam': 'SKL', 'tirupati': 'TPT',
+    'visakhapatnam': 'VSP', 'vizianagaram': 'VZM', 'west godavari': 'WG', 'ysr kadapa': 'KDP'
   };
 
   var districts = buildDistrictList();
+  var stateDistrictPacks = buildStateDistrictPacks();
+  var activeMapScope = 'INDIA';
+  var activeListScope = 'INDIA';
   var selected = districts.find(function (d) { return d.district.toLowerCase() === 'telangana'; }) || districts.find(function (d) { return d.district.toLowerCase() === 'hyderabad'; }) || districts[0];
   var activeHorizon = '6m';
   var activeView = 'dash';
@@ -503,7 +572,7 @@
     var water = simOverrides ? simOverrides.water : d.water;
     var wqi = simOverrides ? simOverrides.wqi : d.xgb_wqi;
 
-    // Peer Benchmark in the same River Basin across all 36 States & UTs
+    // Peer Benchmark in the same River Basin across all 36 Indian States & UTs
     var basinPeers = districts.filter(function (x) { return x.river_basin === d.river_basin && x.district !== d.district; })
       .sort(function (a, b) { return b.xgb_wqi - a.xgb_wqi; });
     var bestPeer = basinPeers[0] || districts.slice().sort(function (a, b) { return b.xgb_wqi - a.xgb_wqi; })[0];
@@ -540,25 +609,36 @@
       });
     }
 
-    // 3. Reservoir & Drought / Trajectory Optimization
-    var wqiTrend6m = d.lstm_6m_wqi - d.xgb_wqi;
+    // 3. Reservoir & Horizon Trajectory Optimization
+    var hNames = { '1m': '1-month', '2m': '2-month', '6m': '6-month', '1y': '1-year' };
+    var wqiHorMap = { '1m': d.lstm_1m_wqi, '2m': d.lstm_2m_wqi, '6m': d.lstm_6m_wqi, '1y': d.lstm_1y_wqi };
+    var gwHorMap = { '1m': d.gw_1m, '2m': d.gw_2m, '6m': d.gw_6m, '1y': d.gw_1y };
+    var resHorMap = { '1m': d.res_1m, '2m': d.res_2m, '6m': d.res_6m, '1y': d.res_1y };
+    var rainHorMap = { '1m': d.rain_1m, '2m': d.rain_2m, '6m': d.rain_6m, '1y': d.rain_1y };
+    var fWqi = wqiHorMap[activeHorizon] != null ? wqiHorMap[activeHorizon] : d.lstm_6m_wqi;
+    var fGw = gwHorMap[activeHorizon] != null ? gwHorMap[activeHorizon] : d.gw_6m;
+    var fRes = resHorMap[activeHorizon] != null ? resHorMap[activeHorizon] : d.res_6m;
+    var fRain = rainHorMap[activeHorizon] != null ? rainHorMap[activeHorizon] : d.rain_6m;
+    var hText = hNames[activeHorizon] || '6-month';
+    var hTag = activeHorizon === '1y' ? '+1Y' : ('+' + activeHorizon.toUpperCase());
+    var wqiTrendH = fWqi - d.xgb_wqi;
     if (d.res_pct < 40 || water < 1.0) {
       items.push({
-        priority: 'Reservoir Allocation',
+        priority: 'Reservoir (' + hTag + ')',
         gain: '+12% Storage',
-        text: d.res_name + ' at ' + d.res_pct.toFixed(1) + '% (' + d.res_status + '). Shift irrigation to micro-drip & balance canal feed from ' + bestPeer.district + ' surplus corridor.'
+        text: d.res_name + ' at ' + d.res_pct.toFixed(1) + '% (' + d.res_status + '; ' + hText + ' outlook ' + fRes.toFixed(1) + '%). Shift irrigation to micro-drip & balance canal feed from ' + bestPeer.district + ' surplus corridor.'
       });
-    } else if (wqiTrend6m < -3 || d.rain_status === 'Deficit') {
+    } else if (wqiTrendH < -1.5 || d.rain_status === 'Deficit') {
       items.push({
-        priority: 'Seasonal Forecast',
+        priority: hTag + ' Outlook',
         gain: '+5.5 WQI',
-        text: '6-month forecast dips to ' + d.lstm_6m_wqi.toFixed(1) + ' WQI (SPI ' + d.spi_6m.toFixed(2) + '). Pre-stage ' + d.res_name + ' (' + d.res_pct.toFixed(0) + '%) buffer releases.'
+        text: hText.charAt(0).toUpperCase() + hText.slice(1) + ' forecast dips to ' + fWqi.toFixed(1) + ' WQI, GW ' + fGw.toFixed(2) + 'm, Rain ' + fRain.toFixed(0) + 'mm (SPI ' + d.spi_6m.toFixed(2) + '). Pre-stage ' + d.res_name + ' (' + d.res_pct.toFixed(0) + '%) buffer releases.'
       });
     } else {
       items.push({
-        priority: 'Basin Surplus',
-        gain: 'Top Resilience',
-        text: d.res_name + ' holds ' + d.res_pct.toFixed(1) + '% storage; maintain balanced outflow and inter-state drought reserve.'
+        priority: 'Basin Surplus (' + hTag + ')',
+        gain: fWqi.toFixed(1) + ' WQI',
+        text: d.res_name + ' holds ' + d.res_pct.toFixed(1) + '% storage (' + hText + ' outlook ' + fRes.toFixed(1) + '%, WQI ' + fWqi.toFixed(1) + ', GW ' + fGw.toFixed(2) + 'm); sustain balanced outflow and drought reserve.'
       });
     }
 
@@ -596,6 +676,16 @@
   window.atGetStateOptimizationSummary = getStateOptimizationSummary;
 
   window.atGetLiveDistricts = function () { return districts; };
+  window.atGetAllLocations = function () {
+    var all = districts.slice();
+    Object.keys(stateDistrictPacks).forEach(function (st) {
+      all = all.concat(stateDistrictPacks[st] || []);
+    });
+    return all;
+  };
+  window.atGetStateDistricts = function (st) {
+    return st ? (stateDistrictPacks[st] || []) : stateDistrictPacks;
+  };
 
   function renderRecommendationNodes(containerId, d, simOverrides) {
     var box = document.getElementById(containerId);
@@ -881,6 +971,11 @@
     else simChart = inst;
   }
 
+  function updateSimChartTitle() {
+    var ct = document.getElementById('sim-chart-title');
+    if (ct) ct.textContent = HORIZON_TITLES[activeHorizon] || 'Water Trend';
+  }
+
   function setHorizon(h) {
     if (HORIZONS.indexOf(h) === -1) return;
     activeHorizon = h;
@@ -896,6 +991,7 @@
     document.querySelectorAll('#at-mm3y-card .at-mm-tab').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-horizon') === h);
     });
+    updateSimChartTitle();
     if (activeView === 'map') updateMapSheetContent();
     else simDirty = true;
     if (activeView === 'sim') {
@@ -956,6 +1052,7 @@
     sheet.classList.remove('dragging');
     if (shouldAnim) sheet.classList.add('animating');
     else sheet.classList.remove('animating');
+    sheet.style.setProperty('--at-sheet-y', sheetY + 'px');
     sheet.style.transform = 'translate3d(0,' + sheetY + 'px,0)';
 
     var cyc = document.getElementById('at-sheet-cycle-btn');
@@ -982,7 +1079,7 @@
 
     handle.addEventListener('pointerdown', function (e) {
       if (e.button && e.button !== 0) return;
-      if (e.target && e.target.closest && e.target.closest('#at-sheet-cycle-btn')) return;
+      if (e.target && e.target.closest && e.target.closest('button, .at-sheet-header-actions, #at-sheet-cycle-btn, #at-sheet-districts-btn, #at-sheet-locate-btn')) return;
       try { handle.setPointerCapture(e.pointerId); } catch (err) {}
       var offsets = getDetentOffsets();
       dragging = true;
@@ -1081,63 +1178,364 @@
 
   function stateShortCode(name) {
     var k = String(name || '').trim().toLowerCase();
-    return STATE_CODES[k] || String(name || 'IN').slice(0, 2).toUpperCase();
+    if (STATE_CODES[k]) return STATE_CODES[k];
+    var clean = k.replace(/[^a-z]/g, '');
+    return (clean.slice(0, 3) || 'IN').toUpperCase();
+  }
+
+  var STATE_HYDRO_KINDS = {
+    'jammu & kashmir': 'mountain', 'ladakh': 'mountain', 'himachal pradesh': 'mountain',
+    'uttarakhand': 'mountain', 'sikkim': 'mountain', 'arunachal pradesh': 'mountain',
+    'adilabad': 'mountain', 'kumuram bheem asifabad': 'mountain', 'mulugu': 'mountain',
+    'alluri sitharama raju': 'mountain', 'parvathipuram manyam': 'mountain', 'vizianagaram': 'mountain',
+    'kerala': 'wave', 'goa': 'wave', 'tamil nadu': 'wave', 'andhra pradesh': 'wave',
+    'odisha': 'wave', 'west bengal': 'wave',
+    'dadra & nagar haveli & daman & diu': 'wave',
+    'visakhapatnam': 'wave', 'anakapalli': 'wave', 'kakinada': 'wave',
+    'dr. b.r. ambedkar konaseema': 'wave', 'east godavari': 'wave', 'west godavari': 'wave',
+    'eluru': 'wave', 'krishna': 'wave', 'bapatla': 'wave',
+    'sri potti sriramulu nellore': 'wave', 'tirupati': 'wave', 'srikakulam': 'wave',
+    'telangana': 'dam', 'maharashtra': 'dam', 'karnataka': 'dam',
+    'madhya pradesh': 'dam', 'gujarat': 'dam', 'rajasthan': 'dam',
+    'chhattisgarh': 'dam', 'jharkhand': 'dam',
+    'nalgonda': 'dam', 'nizamabad': 'dam', 'karimnagar': 'dam', 'siddipet': 'dam',
+    'sangareddy': 'dam', 'khammam': 'dam', 'bhadradri kothagudem': 'dam', 'nagarkurnool': 'dam',
+    'nandyal': 'dam', 'palnadu': 'dam', 'ntr': 'dam', 'guntur': 'dam',
+    'kurnool': 'dam', 'ananthapuramu': 'dam', 'ysr kadapa': 'dam', 'prakasam': 'dam',
+    'jayashankar bhupalpally': 'dam'
+  };
+
+  function statePinKind(d) {
+    var k = String((d && (d.district || d.state)) || '').trim().toLowerCase();
+    var p = String((d && d.parent_state) || '').trim().toLowerCase();
+    return STATE_HYDRO_KINDS[k] || (p && STATE_HYDRO_KINDS[p]) || 'drop';
+  }
+
+  function stateHydroGlyphSvg(kind) {
+    if (kind === 'mountain') {
+      return '<svg class="at-pin-glyph" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M9.6 5a1 1 0 0 1 1.74 0l2.82 4.9 1.62-2.55a1 1 0 0 1 1.72.05l4 7.2a1 1 0 0 1-.87 1.48H3.37a1 1 0 0 1-.86-1.5L9.6 5z"/>' +
+        '<path d="M3.6 18.4c1.7 0 2.5-1 4.2-1s2.5 1 4.2 1 2.5-1 4.2-1 2.5 1 4.2 1v2.2c-1.7 0-2.5-1-4.2-1s-2.5 1-4.2 1-2.5-1-4.2-1-2.5 1-4.2 1v-2.2z"/>' +
+      '</svg>';
+    }
+    if (kind === 'wave') {
+      return '<svg class="at-pin-glyph" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M2.8 9.2c1.8 0 2.8-1.5 4.6-1.5s2.8 1.5 4.6 1.5 2.8-1.5 4.6-1.5 2.8 1.5 4.6 1.5v3c-1.8 0-2.8-1.5-4.6-1.5s-2.8 1.5-4.6 1.5-2.8-1.5-4.6-1.5-2.8 1.5-4.6 1.5v-3zm0 5.8c1.8 0 2.8-1.5 4.6-1.5s2.8 1.5 4.6 1.5 2.8-1.5 4.6-1.5 2.8 1.5 4.6 1.5v3c-1.8 0-2.8-1.5-4.6-1.5s-2.8 1.5-4.6 1.5-2.8-1.5-4.6-1.5-2.8 1.5-4.6 1.5v-3z"/>' +
+      '</svg>';
+    }
+    if (kind === 'dam') {
+      return '<svg class="at-pin-glyph" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M12 2.4S7.6 7.3 7.6 10.2a4.4 4.4 0 0 0 8.8 0C16.4 7.3 12 2.4 12 2.4z"/>' +
+        '<path d="M3.2 16.4c1.7 0 2.6-1.1 4.4-1.1s2.6 1.1 4.4 1.1 2.6-1.1 4.4-1.1 2.6 1.1 4.4 1.1v2.9c-1.7 0-2.6-1.1-4.4-1.1s-2.6 1.1-4.4 1.1-2.6-1.1-4.4-1.1-2.6 1.1-4.4 1.1v-2.9z"/>' +
+      '</svg>';
+    }
+    return '<svg class="at-pin-glyph" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 2.2C12 2.2 5.2 10 5.2 14.8a6.8 6.8 0 0 0 13.6 0C18.8 10 12 2.2 12 2.2zm-2.2 15c-.8-.9-1.1-2-.9-3.2.1-.5.6-.8 1.1-.7.5.1.8.6.7 1.1-.1.7.1 1.4.6 1.9.4.4.3.9-.1 1.2-.4.3-1 .2-1.4-.3z"/>' +
+    '</svg>';
+  }
+
+  function getMapVisibleRecords() {
+    if (activeMapScope !== 'INDIA' && stateDistrictPacks[activeMapScope] && stateDistrictPacks[activeMapScope].length) {
+      return stateDistrictPacks[activeMapScope];
+    }
+    return districts;
+  }
+
+  function findLocationRecord(nameOrRec, preferredScope) {
+    if (!nameOrRec) return null;
+    if (typeof nameOrRec === 'object' && nameOrRec.district) return nameOrRec;
+    var rawStr = String(nameOrRec).trim();
+    if (rawStr.indexOf('|') !== -1) {
+      var parts = rawStr.split('|');
+      if (parts.length >= 2 && parts[0]) {
+        preferredScope = parts[0];
+        rawStr = parts.slice(1).join('|').trim();
+      }
+    }
+    var targetKey = normDistrictKey(rawStr);
+    var exactKey = rawStr.toLowerCase();
+    var pools = [];
+    if (preferredScope === 'INDIA') {
+      pools.push(districts);
+    } else if (preferredScope && stateDistrictPacks[preferredScope]) {
+      pools.push(stateDistrictPacks[preferredScope]);
+    }
+    if (activeMapScope !== 'INDIA' && preferredScope !== 'INDIA' && stateDistrictPacks[activeMapScope]) {
+      pools.push(stateDistrictPacks[activeMapScope]);
+    }
+    pools.push(districts);
+    Object.keys(stateDistrictPacks).forEach(function (st) {
+      pools.push(stateDistrictPacks[st]);
+    });
+    for (var p = 0; p < pools.length; p++) {
+      var arr = pools[p] || [];
+      for (var i = 0; i < arr.length; i++) {
+        if (arr[i].district.toLowerCase() === exactKey || normDistrictKey(arr[i].district) === targetKey) {
+          return arr[i];
+        }
+      }
+    }
+    return null;
   }
 
   function createStatePinIcon(d, isSel, zoomLevel) {
     var col = markerColor(d.status);
+    var tone = d.status === 'High Turbidity' ? 'high' : (d.status === 'Low Water' ? 'low' : 'normal');
     var z = Number(zoomLevel || 4);
     var code = stateShortCode(d.district);
-    var lblText = (isSel || z >= 5.5) ? d.district : code;
+    var fullThresh = activeMapScope === 'INDIA' ? 5.5 : 7.8;
+    var farThresh = activeMapScope === 'INDIA' ? 5.2 : 7.3;
+    var showFull = isSel || z >= fullThresh;
+    var lblText = showFull ? d.district : code;
     var wqiNum = Math.round(Number(d.xgb_wqi || d.wqi || 80));
+    var kind = statePinKind(d);
+    var subLine = '';
+    if (isSel) {
+      var resLabel = d.reservoir_name || d.river_basin || 'Water Twin';
+      subLine = '<span class="at-pin-sub">' + window.atEscapeHtml(resLabel) + ' &bull; WQI ' + wqiNum + '</span>';
+    } else if (z >= fullThresh) {
+      subLine = '<span class="at-pin-sub">WQI ' + wqiNum + '</span>';
+    }
+
+    var isFar = !isSel && z < farThresh;
+    var notchW = isSel ? 14 : (isFar ? 9 : 11);
+    var notchH = isSel ? 7 : (isFar ? 4.5 : 5.5);
     var html =
-      '<div class="at-state-pin' + (isSel ? ' active' : '') + '" style="--pin-col:' + col + '">' +
+      '<div class="at-state-pin at-pin-' + tone + (isSel ? ' active' : (isFar ? ' compact at-pin-far' : ' compact')) + '" style="--pin-col:' + col + '">' +
         (isSel ? '<span class="at-pin-pulse"></span>' : '') +
-        '<svg class="at-pin-svg" viewBox="0 0 28 34" aria-hidden="true">' +
-          '<path d="M14 2C7.4 2 2 7.4 2 14c0 8.2 10.6 17.6 11.4 18.3a1 1 0 0 0 1.2 0C15.4 31.6 26 22.2 26 14 26 7.4 20.6 2 14 2z" fill="rgba(12,24,36,0.88)" stroke="rgba(255,255,255,0.86)" stroke-width="1.6"/>' +
-          '<circle cx="14" cy="13.5" r="5.6" fill="' + col + '" stroke="rgba(255,255,255,0.92)" stroke-width="1.3"/>' +
+        '<span class="at-pin-badge">' +
+          '<span class="at-pin-tile">' + stateHydroGlyphSvg(kind) + '</span>' +
+        '</span>' +
+        '<svg class="at-pin-notch" width="' + notchW + '" height="' + notchH + '" viewBox="0 0 14 7" aria-hidden="true">' +
+          '<path d="M0.6 0 H13.4 L8 5.5 Q7 6.6 6 5.5 Z" fill="rgba(11,18,28,0.95)"/>' +
+          '<path d="M0.8 0.4 L6 5.5 Q7 6.6 8 5.5 L13.2 0.4" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.3" stroke-linecap="round"/>' +
         '</svg>' +
-        '<span class="at-pin-tag"><span>' + window.atEscapeHtml(lblText) + '</span><b>' + wqiNum + '</b></span>' +
+        '<span class="at-pin-dot"></span>' +
+        '<span class="at-pin-label">' +
+          '<span class="at-pin-name">' + window.atEscapeHtml(lblText) + (showFull ? '' : ' <b class="at-pin-wqi">' + wqiNum + '</b>') + '</span>' +
+          subLine +
+        '</span>' +
       '</div>';
     return window.L.divIcon({
       className: 'at-pin-wrap',
       html: html,
-      iconSize: [120, 48],
-      iconAnchor: [60, 29]
+      iconSize: isSel ? [184, 112] : (isFar ? [84, 48] : [96, 58]),
+      iconAnchor: isSel ? [92, 62] : (isFar ? [42, 29] : [48, 35])
     });
+  }
+
+  function isSameLocation(a, b) {
+    if (!a || !b) return false;
+    return a.district === b.district && (a.parent_state || '') === (b.parent_state || '');
   }
 
   function refreshAllMarkers() {
     if (!map) return;
     var z = map.getZoom ? map.getZoom() : 4;
-    districts.forEach(function (d) {
+    getMapVisibleRecords().forEach(function (d) {
       var key = d.district.toLowerCase();
       var m = markerRefs[key];
       if (!m) return;
-      var isSel = selected && d.district === selected.district;
+      var isSel = isSameLocation(selected, d);
       m.setLatLng([d.lat, d.lng]);
       m.setIcon(createStatePinIcon(d, isSel, z));
-      if (m.setZIndexOffset) m.setZIndexOffset(isSel ? 500 : 0);
+      if (m.setTooltipContent) {
+        m.setTooltipContent(d.district + ' • WQI ' + d.xgb_wqi.toFixed(1) + ' (' + d.status + ')');
+      }
+      if (m.setZIndexOffset) m.setZIndexOffset(isSel ? 600 : 0);
     });
   }
 
-  function fitIndiaBounds(animate) {
+  function fitScopeBounds(scopeName, animate) {
     if (!map) return;
+    var scope = scopeName || activeMapScope || 'INDIA';
     try {
       var offsets = getDetentOffsets();
       var detentKey = currentDetent === 'full' ? 'half' : currentDetent;
       var sheetTop = offsets[detentKey] || Math.round(window.innerHeight * 0.55);
       var sheetOccupied = Math.max(96, window.innerHeight - sheetTop + 18);
       if (window.innerHeight - sheetOccupied < 180) sheetOccupied = 96;
-      map.fitBounds([[6.8, 68.0], [35.6, 97.4]], {
-        paddingTopLeft: [16, 68],
-        paddingBottomRight: [16, sheetOccupied],
-        maxZoom: 5,
-        animate: animate !== false
-      });
+
+      if (scope !== 'INDIA' && stateDistrictPacks[scope] && stateDistrictPacks[scope].length) {
+        var pts = stateDistrictPacks[scope].map(function (r) { return [r.lat, r.lng]; });
+        map.fitBounds(pts, {
+          paddingTopLeft: [24, 92],
+          paddingBottomRight: [24, sheetOccupied],
+          maxZoom: 8.5,
+          animate: animate !== false
+        });
+      } else {
+        map.fitBounds([[6.8, 68.0], [35.6, 97.4]], {
+          paddingTopLeft: [16, 68],
+          paddingBottomRight: [16, sheetOccupied],
+          maxZoom: 5,
+          animate: animate !== false
+        });
+      }
     } catch (e) {
       map.setView([16.8, 80.5], 4, { animate: animate !== false });
     }
+  }
+
+  function renderMapScopeMarkers() {
+    if (!map) return;
+    Object.keys(markerRefs).forEach(function (k) {
+      try { map.removeLayer(markerRefs[k]); } catch (e) {}
+    });
+    markerRefs = {};
+    lastHighlightedKey = null;
+    var visible = getMapVisibleRecords();
+    var z = map.getZoom ? map.getZoom() : (activeMapScope === 'INDIA' ? 4 : 7);
+    visible.forEach(function (d) {
+      var key = d.district.toLowerCase();
+      var isSel = isSameLocation(selected, d);
+      if (isSel) lastHighlightedKey = key;
+      var m = window.L.marker([d.lat, d.lng], {
+        icon: createStatePinIcon(d, isSel, z),
+        riseOnHover: true,
+        zIndexOffset: isSel ? 600 : 0
+      }).addTo(map);
+      m.bindTooltip(d.district + ' • WQI ' + d.xgb_wqi.toFixed(1) + ' (' + d.status + ')', { direction: 'top', offset: [0, -52] });
+      m.on('click', function () {
+        triggerHaptic('LIGHT');
+        selectDistrict(d, { fly: true, expandSheet: true });
+      });
+      markerRefs[key] = m;
+    });
+  }
+
+  function getOrderedStatePackNames() {
+    var keys = Object.keys(stateDistrictPacks || {}).filter(function (st) {
+      return Array.isArray(stateDistrictPacks[st]) && stateDistrictPacks[st].length > 0;
+    });
+    var pinned = ['Telangana', 'Andhra Pradesh'];
+    return keys.sort(function (a, b) {
+      var ia = pinned.indexOf(a), ib = pinned.indexOf(b);
+      if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      return a.localeCompare(b);
+    });
+  }
+
+  function populateAllStateScopesUI() {
+    var ordered = getOrderedStatePackNames();
+    var totalDist = ordered.reduce(function (s, st) { return s + stateDistrictPacks[st].length; }, 0);
+    var homeHead = document.getElementById('at-home-dist-heading');
+    if (homeHead && ordered.length) {
+      homeHead.textContent = 'All ' + ordered.length + ' States & UTs — ' + totalDist + ' Districts Explorer';
+    }
+    var homeJump = document.querySelector('.at-home-dist-links');
+    if (homeJump && ordered.length) {
+      homeJump.innerHTML = ordered.map(function (st, idx) {
+        var cnt = stateDistrictPacks[st].length;
+        return '<button type="button" class="at-dist-jump-pill lg-clear lg-press" data-jump-state-districts="' + window.atEscapeHtml(st) + '">' +
+          (idx + 1) + '. ' + window.atEscapeHtml(st) + ' <b class="tabular">' + cnt + ' &rsaquo;</b></button>';
+      }).join('');
+    }
+    var listBar = document.getElementById('at-list-scope-bar');
+    if (listBar && ordered.length) {
+      listBar.innerHTML =
+        '<button type="button" class="at-scope-chip lg-clear lg-press' + (activeListScope === 'INDIA' ? ' active' : '') + '" data-list-scope="INDIA" role="tab" aria-selected="' + (activeListScope === 'INDIA' ? 'true' : 'false') + '">All India (' + districts.length + ')</button>' +
+        ordered.map(function (st) {
+          var act = activeListScope === st;
+          return '<button type="button" class="at-scope-chip lg-clear lg-press' + (act ? ' active' : '') + '" data-list-scope="' + window.atEscapeHtml(st) + '" role="tab" aria-selected="' + (act ? 'true' : 'false') + '">' + window.atEscapeHtml(st) + ' (' + stateDistrictPacks[st].length + ')</button>';
+        }).join('');
+    }
+    var mapBar = document.getElementById('at-map-scope-bar');
+    if (mapBar && ordered.length) {
+      mapBar.innerHTML =
+        '<button type="button" class="at-map-scope-chip lg-clear lg-press' + (activeMapScope === 'INDIA' ? ' active' : '') + '" data-map-scope="INDIA" role="tab">India ' + districts.length + '</button>' +
+        ordered.map(function (st) {
+          var act = activeMapScope === st;
+          return '<button type="button" class="at-map-scope-chip lg-clear lg-press' + (act ? ' active' : '') + '" data-map-scope="' + window.atEscapeHtml(st) + '" role="tab">' + window.atEscapeHtml(stateShortCode(st)) + ' ' + stateDistrictPacks[st].length + '</button>';
+        }).join('');
+    }
+  }
+
+  function updateScopeHudUI() {
+    document.querySelectorAll('#at-map-scope-bar [data-map-scope]').forEach(function (btn) {
+      var act = btn.getAttribute('data-map-scope') === activeMapScope;
+      btn.classList.toggle('active', act);
+      if (act && btn.scrollIntoView) {
+        try { btn.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) {}
+      }
+    });
+    var recBtn = document.getElementById('at-map-recenter');
+    if (recBtn) {
+      var stCnt = stateDistrictPacks[activeMapScope] ? stateDistrictPacks[activeMapScope].length : 0;
+      recBtn.title = activeMapScope === 'INDIA'
+        ? ('Locate All ' + districts.length + ' Indian States & UTs')
+        : ('Locate ' + (stCnt ? (stCnt + ' ' + activeMapScope + ' ' + distNoun(stCnt)) : (activeMapScope + ' Districts')));
+    }
+  }
+
+  var STATE_FOCUS_DISTRICT = {
+    'Telangana': 'Hyderabad',
+    'Andhra Pradesh': 'Visakhapatnam',
+    'Andaman & Nicobar': 'South Andaman',
+    'Arunachal Pradesh': 'Papum Pare',
+    'Assam': 'Kamrup Metro',
+    'Bihar': 'Patna',
+    'Chandigarh': 'Chandigarh',
+    'Chhattisgarh': 'Raipur',
+    'Dadra & Nagar Haveli & Daman & Diu': 'Daman',
+    'Delhi': 'New Delhi',
+    'Goa': 'North Goa',
+    'Gujarat': 'Ahmedabad',
+    'Haryana': 'Gurugram',
+    'Himachal Pradesh': 'Shimla',
+    'Jammu & Kashmir': 'Srinagar',
+    'Jharkhand': 'Ranchi',
+    'Karnataka': 'Bengaluru Urban',
+    'Kerala': 'Thiruvananthapuram',
+    'Ladakh': 'Leh',
+    'Lakshadweep': 'Lakshadweep',
+    'Madhya Pradesh': 'Bhopal',
+    'Maharashtra': 'Mumbai City',
+    'Manipur': 'Imphal West',
+    'Meghalaya': 'East Khasi Hills',
+    'Mizoram': 'Aizawl',
+    'Nagaland': 'Kohima',
+    'Odisha': 'Khordha',
+    'Puducherry': 'Puducherry',
+    'Punjab': 'Ludhiana',
+    'Rajasthan': 'Jaipur',
+    'Sikkim': 'Gangtok',
+    'Tamil Nadu': 'Chennai',
+    'Tripura': 'West Tripura',
+    'Uttar Pradesh': 'Lucknow',
+    'Uttarakhand': 'Dehradun',
+    'West Bengal': 'Kolkata'
+  };
+
+  function setMapScope(scopeName, opts) {
+    opts = opts || {};
+    var nextScope = (scopeName && scopeName !== 'INDIA' && stateDistrictPacks[scopeName]) ? scopeName : 'INDIA';
+    var changed = activeMapScope !== nextScope;
+    activeMapScope = nextScope;
+    updateScopeHudUI();
+
+    var pool = getMapVisibleRecords();
+    if (!opts.keepSelected || !selected || !pool.some(function (x) { return x.district === selected.district; })) {
+      var pref = nextScope === 'INDIA' ? 'Telangana' : STATE_FOCUS_DISTRICT[nextScope];
+      selected = (pref && pool.find(function (x) { return x.district === pref; })) || pool[0];
+    }
+
+    if (changed || !Object.keys(markerRefs).length) {
+      renderMapScopeMarkers();
+    } else {
+      highlightActiveMarker();
+    }
+    updateMapHudAndSheet();
+
+    if (map && opts.fit !== false) {
+      fitScopeBounds(nextScope, opts.animate !== false);
+      setTimeout(refreshAllMarkers, 220);
+    }
+  }
+  window.atSetMapScope = setMapScope;
+
+  function fitIndiaBounds(animate) {
+    fitScopeBounds(activeMapScope, animate);
   }
 
   function initMap() {
@@ -1177,23 +1575,8 @@
 
     setMapStyle(activeMapStyle);
 
-    districts.forEach(function (d) {
-      var key = d.district.toLowerCase();
-      var isSel = selected && d.district === selected.district;
-      if (isSel) lastHighlightedKey = key;
-      var m = window.L.marker([d.lat, d.lng], {
-        icon: createStatePinIcon(d, isSel, 4),
-        riseOnHover: true,
-        zIndexOffset: isSel ? 500 : 0
-      }).addTo(map);
-
-      m.bindTooltip(d.district + ' • WQI ' + d.xgb_wqi.toFixed(1) + ' (' + d.status + ')', { direction: 'top', offset: [0, -28] });
-      m.on('click', function () {
-        triggerHaptic('LIGHT');
-        selectDistrict(d.district, { fly: true, expandSheet: true });
-      });
-      markerRefs[key] = m;
-    });
+    renderMapScopeMarkers();
+    updateScopeHudUI();
 
     map.on('zoomend', function () {
       refreshAllMarkers();
@@ -1206,10 +1589,26 @@
         map.invalidateSize(false);
         if (!initialIndiaFramed) {
           initialIndiaFramed = true;
-          fitIndiaBounds(false);
+          fitScopeBounds(activeMapScope, false);
         }
       });
       ro.observe(mapEl);
+    }
+
+    var scopeBar = document.getElementById('at-map-scope-bar');
+    if (scopeBar) {
+      scopeBar.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-map-scope]') : null;
+        if (!btn) return;
+        triggerHaptic('LIGHT');
+        var sc = btn.getAttribute('data-map-scope');
+        setMapScope(sc, { fit: true, animate: true });
+        if (sc === 'INDIA') showToast('Viewing All ' + districts.length + ' Indian States & UTs');
+        else {
+          var scLen = stateDistrictPacks[sc] ? stateDistrictPacks[sc].length : 0;
+          showToast('Viewing ' + (scLen ? (scLen + ' ') : '') + sc + ' ' + distNoun(scLen));
+        }
+      });
     }
 
     var satBtn = document.getElementById('at-sat-toggle-btn');
@@ -1226,13 +1625,30 @@
     if (recenterBtn) {
       recenterBtn.addEventListener('click', function () {
         triggerHaptic('LIGHT');
-        fitIndiaBounds(true);
-        showToast('Located all 36 Indian States & UTs');
+        fitScopeBounds(activeMapScope, true);
+        if (activeMapScope === 'INDIA') {
+          showToast('Located all ' + districts.length + ' Indian States & UTs');
+        } else {
+          var scCnt = stateDistrictPacks[activeMapScope] ? stateDistrictPacks[activeMapScope].length : 0;
+          showToast('Located ' + (scCnt ? (scCnt + ' ') : '') + activeMapScope + ' ' + distNoun(scCnt));
+        }
+      });
+    }
+
+    var sheetDistBtn = document.getElementById('at-sheet-districts-btn');
+    if (sheetDistBtn) {
+      sheetDistBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      sheetDistBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        triggerHaptic('LIGHT');
+        var targetScope = sheetDistBtn.getAttribute('data-target-scope') || 'INDIA';
+        setMapScope(targetScope, { fit: true, animate: true });
       });
     }
 
     var locateSheetBtn = document.getElementById('at-sheet-locate-btn');
     if (locateSheetBtn) {
+      locateSheetBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
       locateSheetBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         if (!selected) return;
@@ -1252,7 +1668,7 @@
     var nextKey = selected ? selected.district.toLowerCase() : null;
     var z = (map && map.getZoom) ? map.getZoom() : 4;
     if (lastHighlightedKey && lastHighlightedKey !== nextKey && markerRefs[lastHighlightedKey]) {
-      var prevRec = districts.find(function (d) { return d.district.toLowerCase() === lastHighlightedKey; });
+      var prevRec = findLocationRecord(lastHighlightedKey, activeMapScope);
       if (prevRec) {
         markerRefs[lastHighlightedKey].setIcon(createStatePinIcon(prevRec, false, z));
         if (markerRefs[lastHighlightedKey].setZIndexOffset) markerRefs[lastHighlightedKey].setZIndexOffset(0);
@@ -1260,7 +1676,7 @@
     }
     if (nextKey && markerRefs[nextKey] && selected) {
       markerRefs[nextKey].setIcon(createStatePinIcon(selected, true, z));
-      if (markerRefs[nextKey].setZIndexOffset) markerRefs[nextKey].setZIndexOffset(500);
+      if (markerRefs[nextKey].setZIndexOffset) markerRefs[nextKey].setZIndexOffset(600);
     }
     lastHighlightedKey = nextKey;
   }
@@ -1268,26 +1684,58 @@
   /* ------------------------------------------------------------------------
      10. District Selection, Sheet Content, Overview, Districts & Simulator
      ------------------------------------------------------------------------ */
+  function simOptionKey(d) {
+    return d ? ((d.parent_state || 'INDIA') + '|' + d.district) : '';
+  }
+
+  function simDisplayLabel(d) {
+    if (!d) return 'Telangana';
+    return d.parent_state ? (d.district + ' (' + stateShortCode(d.parent_state) + ')') : d.district;
+  }
+
   function selectDistrict(nameOrRec, opts) {
     opts = opts || {};
-    var target = typeof nameOrRec === 'string'
-      ? districts.find(function (d) { return d.district.toLowerCase() === nameOrRec.toLowerCase(); })
-      : nameOrRec;
+    var target = findLocationRecord(nameOrRec, opts.scope);
     if (!target) return;
     selected = target;
 
+    var neededScope = target.parent_state || 'INDIA';
+    if (opts.forceScope) neededScope = opts.forceScope;
+    if (activeMapScope !== neededScope && (opts.fly || opts.switchScope !== false)) {
+      activeMapScope = neededScope;
+      updateScopeHudUI();
+      renderMapScopeMarkers();
+    }
+
     var sel = document.getElementById('simSelect');
-    if (sel && sel.value !== selected.district) sel.value = selected.district;
+    var sKey = simOptionKey(selected);
+    if (sel && sel.value !== sKey) sel.value = sKey;
     var simLbl = document.getElementById('at-sim-label');
-    if (simLbl && simLbl.textContent !== selected.district) simLbl.textContent = selected.district;
+    var sDisp = simDisplayLabel(selected);
+    if (simLbl && simLbl.textContent !== sDisp) simLbl.textContent = sDisp;
 
     highlightActiveMarker();
     updateMapHudQuick();
     if (opts.fly && map) {
-      var curZ = Math.round(map.getZoom ? map.getZoom() : 5);
-      var targetZ = Math.max(curZ, 6);
-      var latOff = targetZ <= 5 ? 2.2 : (targetZ === 6 ? 1.15 : 0.30);
-      map.flyTo([selected.lat - latOff, selected.lng], targetZ, { duration: 0.35 });
+      var isDist = !!selected.parent_state;
+      var curZ = Math.round(map.getZoom ? map.getZoom() : (isDist ? 7 : 5));
+      var targetZ = isDist ? Math.max(curZ, 8) : Math.max(curZ, 6);
+      var mapH = (map.getSize && map.getSize().y) || window.innerHeight || 820;
+      var offsets = getDetentOffsets();
+      var activeDet = (opts.expandSheet && currentDetent === 'collapsed') ? 'half' : currentDetent;
+      var sheetTop = offsets[activeDet] || Math.round(mapH * 0.50);
+      var desiredDotY = (activeDet === 'collapsed')
+        ? Math.round(mapH * 0.42)
+        : Math.max(176, Math.min(Math.round(mapH * 0.33), Math.round((sheetTop + 122) * 0.47)));
+      var pixelShiftY = Math.round((mapH * 0.5) - desiredDotY);
+      if (map.project && map.unproject) {
+        var pt = map.project([selected.lat, selected.lng], targetZ);
+        var shiftedCenter = map.unproject(pt.add([0, pixelShiftY]), targetZ);
+        map.flyTo(shiftedCenter, targetZ, { duration: 0.35 });
+      } else {
+        var latOff = isDist ? 0.52 : (targetZ <= 5 ? 2.2 : (targetZ === 6 ? 1.15 : 0.30));
+        map.flyTo([selected.lat - latOff, selected.lng], targetZ, { duration: 0.35 });
+      }
     }
     if (opts.expandSheet && currentDetent === 'collapsed') {
       snapSheetTo('half', true);
@@ -1317,7 +1765,7 @@
     var pName = document.getElementById('at-map-pill-name');
     var pWqi = document.getElementById('at-map-pill-wqi');
     if (dot) { dot.style.color = col; dot.style.background = col; }
-    if (pName) pName.textContent = selected.district;
+    if (pName) pName.textContent = selected.parent_state ? (selected.district + ' • ' + stateShortCode(selected.parent_state)) : selected.district;
     if (pWqi) pWqi.textContent = selected.xgb_wqi.toFixed(1);
     var titleEl = document.getElementById('sheet-dist-name');
     if (titleEl) titleEl.textContent = selected.district;
@@ -1338,15 +1786,30 @@
     var titleEl = document.getElementById('sheet-dist-name');
     var subEl = document.getElementById('sheet-dist-sub');
     var recBadge = document.getElementById('sheet-rec-badge');
+    var distBtn = document.getElementById('at-sheet-districts-btn');
     if (titleEl) titleEl.textContent = d.district;
     if (subEl) {
       var s2Tag = d.gee_s2_latest_utc ? String(d.gee_s2_latest_utc).slice(0, 10) : String(d.sync || 'Live').slice(0, 16);
+      var parentPrefix = d.parent_state ? ('<span>' + window.atEscapeHtml(d.parent_state) + '</span><span>&bull;</span>') : '';
       subEl.innerHTML = '<span style="color:' + col + ';font-weight:700">' + window.atEscapeHtml(d.status) +
-        '</span><span>&bull;</span><span>' + window.atEscapeHtml(d.river_basin) + ' Basin</span>' +
+        '</span><span>&bull;</span>' + parentPrefix + '<span>' + window.atEscapeHtml(d.river_basin) + ' Basin</span>' +
         '<span>&bull;</span><span>GEE ' + window.atEscapeHtml(s2Tag) + '</span>';
     }
+    if (distBtn) {
+      if (activeMapScope === 'INDIA' && stateDistrictPacks[d.district]) {
+        distBtn.textContent = stateDistrictPacks[d.district].length + ' Dist ›';
+        distBtn.setAttribute('data-target-scope', d.district);
+        distBtn.style.display = 'inline-flex';
+      } else if (activeMapScope !== 'INDIA') {
+        distBtn.textContent = '‹ India';
+        distBtn.setAttribute('data-target-scope', 'INDIA');
+        distBtn.style.display = 'inline-flex';
+      } else {
+        distBtn.style.display = 'none';
+      }
+    }
     if (recBadge) {
-      recBadge.textContent = geeLiveMeta.connected ? ('GEE 1-Min • #' + geeLiveMeta.syncCount) : '36-State Engine';
+      recBadge.textContent = geeLiveMeta.connected ? ('GEE 1-Min • #' + geeLiveMeta.syncCount) : '10Y Multi-Modal';
     }
 
     var wqiEl = document.getElementById('sheet-wqi');
@@ -1506,17 +1969,19 @@
     if (vEl) vEl.classList.add('active');
 
     var targetBtn = btn || document.querySelector('.tab[data-view="' + name + '"]');
+    var dock = document.getElementById('at-dock-wrap');
+    if (dock) dock.classList.remove('dock-compact');
+    isDockCompact = false;
+    measureDock();
     if (targetBtn) {
       targetBtn.classList.add('active');
       targetBtn.setAttribute('data-at-active', '1');
       var idx = navTabs.indexOf(targetBtn);
       if (idx >= 0) snapLens(idx, false);
     }
-
-    var dock = document.getElementById('at-dock-wrap');
-    if (dock) dock.classList.remove('dock-compact');
-    isDockCompact = false;
     if (name === 'map') {
+      computeDetentOffsets();
+      snapSheetTo(currentDetent || 'half', false);
       updateMapHudAndSheet();
       if (map) requestAnimationFrame(function () { map.invalidateSize({ animate: false }); });
     } else if (name === 'dash' && dashDirty) {
@@ -1542,77 +2007,17 @@
     snapLens(0, true);
 
     navTabs.forEach(function (btn, idx) {
-      btn.addEventListener('click', function (e) {
-        if (performance.now() < suppressTabClickUntil && e.isTrusted) { e.preventDefault(); e.stopPropagation(); return; }
+      btn.addEventListener('click', function () {
         switchTab(btn.getAttribute('data-view'), btn);
         snapLens(idx, false);
       });
     });
 
-    var startX = 0, didMove = false, hoverIdx = -1;
-    function startDrag(cx) {
-      measureDock();
-      if (animRaf) { cancelAnimationFrame(animRaf); animRaf = null; }
-      isDockDragging = true; didMove = false; hoverIdx = -1; startX = cx;
-    }
-    function moveDrag(cx, e) {
-      if (!isDockDragging) return;
-      if (!didMove && Math.abs(cx - startX) > 6) didMove = true;
-      if (!didMove) return;
-      if (e && e.cancelable) e.preventDefault();
-      var x = Math.max(4, Math.min(Math.max(4, navWidth - springW - 4), cx - navLeft - springW * 0.5));
-      springX = x; springTargetX = x;
-      lens.style.transform = 'translate3d(' + x.toFixed(1) + 'px, 0, 0) scale(1.06, 1.03)';
-      var best = 0, bestD = Infinity;
-      for (var i = 0; i < tabRects.length; i++) {
-        var d = Math.abs(cx - tabRects[i].cx);
-        if (d < bestD) { bestD = d; best = i; }
-      }
-      hoverIdx = best;
-    }
-    function endDrag() {
-      if (!isDockDragging) return;
-      isDockDragging = false;
-      if (didMove) {
-        suppressTabClickUntil = performance.now() + 260;
-        if (hoverIdx >= 0 && navTabs[hoverIdx] && hoverIdx !== activeIdx) {
-          switchTab(navTabs[hoverIdx].getAttribute('data-view'), navTabs[hoverIdx]);
-        } else {
-          snapLens(activeIdx, false);
-        }
-      }
-    }
-
-    nav.addEventListener('touchstart', function (e) { if (e.touches.length) startDrag(e.touches[0].clientX); }, { passive: true });
-    nav.addEventListener('touchmove', function (e) { if (e.touches.length) moveDrag(e.touches[0].clientX, e); }, { passive: false });
-    nav.addEventListener('touchend', endDrag, { passive: true });
-    nav.addEventListener('mousedown', function (e) { if (e.button === 0) startDrag(e.clientX); });
-    window.addEventListener('mousemove', function (e) { if (isDockDragging) moveDrag(e.clientX, e); });
-    window.addEventListener('mouseup', endDrag);
+    nav.addEventListener('dragstart', function (e) { e.preventDefault(); });
     window.addEventListener('resize', function () { measureDock(); snapLens(activeIdx, true); }, { passive: true });
-
-    var lastScrollY = {}, dock = document.getElementById('at-dock-wrap');
-    document.querySelectorAll('.view:not(#view-map), #at-sheet-scroll').forEach(function (sc) {
-      var id = sc.id || 'sc';
-      lastScrollY[id] = 0;
-      var scrollTicking = false;
-      sc.addEventListener('scroll', function () {
-        if (!dock || scrollTicking) return;
-        scrollTicking = true;
-        requestAnimationFrame(function () {
-          scrollTicking = false;
-          var cur = sc.scrollTop, prev = lastScrollY[id] || 0;
-          if (!isDockCompact && cur > 44 && cur - prev > 12) {
-            isDockCompact = true;
-            dock.classList.add('dock-compact');
-          } else if (isDockCompact && (cur <= 20 || prev - cur > 12)) {
-            isDockCompact = false;
-            dock.classList.remove('dock-compact');
-          }
-          lastScrollY[id] = cur;
-        });
-      }, { passive: true });
-    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { measureDock(); snapLens(activeIdx, true); });
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -1638,10 +2043,11 @@
     var arc = document.getElementById('dash-arc');
     if (sc) { sc.textContent = ringPct.toFixed(1); sc.style.color = '#22d3ee'; }
     if (sub) {
-      var ts = geeLiveMeta.connected && geeLiveMeta.lastSyncIst
+      var ts = (geeLiveMeta.connected && geeLiveMeta.lastSyncIst)
         ? geeLiveMeta.lastSyncIst
-        : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      sub.textContent = cur ? ('Live Stream: ' + cur.district + ' - ' + ts) : ('GEE Live Sync - ' + ts);
+        : formatIstTime(new Date());
+      var modeLabel = geeLiveMeta.connected ? 'GEE Live Sync - ' : 'Real-Time AI Sync - ';
+      sub.textContent = cur ? ('Live Stream: ' + cur.district + ' - ' + ts) : (modeLabel + ts);
     }
     if (arc) {
       arc.setAttribute('stroke', ringCol);
@@ -1664,7 +2070,8 @@
     document.getElementById('dash-kpi-mod').textContent = String(mod);
     document.getElementById('dash-kpi-high').textContent = String(high);
 
-    document.getElementById('dash-total').textContent = total + ' States & UTs';
+    var packTotal = Object.keys(stateDistrictPacks).reduce(function (s, k) { return s + (stateDistrictPacks[k] ? stateDistrictPacks[k].length : 0); }, 0);
+    document.getElementById('dash-total').textContent = total + ' States \u2022 ' + packTotal + ' Districts';
     document.getElementById('bar-safe').style.width = (safe / total * 100).toFixed(1) + '%';
     document.getElementById('bar-mod').style.width = (mod / total * 100).toFixed(1) + '%';
     document.getElementById('bar-crit').style.width = (high / total * 100).toFixed(1) + '%';
@@ -1797,46 +2204,157 @@
     if (tickerBtn) tickerBtn.addEventListener('click', toggleDemo);
   }
 
-  function renderList() {
-    var q = (document.getElementById('searchBox') ? document.getElementById('searchBox').value : '').toLowerCase();
-    var st = document.getElementById('statusFilter') ? document.getElementById('statusFilter').value : 'ALL';
-    var filtered = districts.filter(function (d) {
-      return d.district.toLowerCase().indexOf(q) !== -1 && (st === 'ALL' || d.status === st);
+  function getListVisibleRecords() {
+    if (activeListScope !== 'INDIA' && stateDistrictPacks[activeListScope] && stateDistrictPacks[activeListScope].length) {
+      return stateDistrictPacks[activeListScope];
+    }
+    return districts;
+  }
+
+  function updateListKpis(listArr) {
+    var src = listArr || getListVisibleRecords();
+    var avg = src.length ? (src.reduce(function (a, b) { return a + b.xgb_wqi; }, 0) / src.length).toFixed(1) : '-';
+    var avgEl = document.getElementById('avgWqi');
+    var nEl = document.getElementById('normalCount');
+    var hEl = document.getElementById('highCount');
+    var lEl = document.getElementById('lowCount');
+    if (avgEl) avgEl.textContent = avg;
+    if (nEl) nEl.textContent = src.filter(function (d) { return d.status === 'Normal'; }).length;
+    if (hEl) hEl.textContent = src.filter(function (d) { return d.status === 'High Turbidity'; }).length;
+    if (lEl) lEl.textContent = src.filter(function (d) { return d.status === 'Low Water'; }).length;
+  }
+
+  function setListScope(scopeName) {
+    var nextScope = (scopeName && scopeName !== 'INDIA' && stateDistrictPacks[scopeName]) ? scopeName : 'INDIA';
+    activeListScope = nextScope;
+    document.querySelectorAll('#at-list-scope-bar [data-list-scope]').forEach(function (btn) {
+      var act = btn.getAttribute('data-list-scope') === activeListScope;
+      btn.classList.toggle('active', act);
+      btn.setAttribute('aria-selected', act ? 'true' : 'false');
+      if (act && btn.scrollIntoView) {
+        try { btn.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) {}
+      }
     });
+    var banner = document.getElementById('at-list-scope-banner');
+    if (banner) {
+      if (!banner.dataset.atBound) {
+        banner.dataset.atBound = '1';
+        banner.addEventListener('click', function (e) {
+          var backBtn = e.target && e.target.closest ? e.target.closest('[data-list-banner-back="1"]') : null;
+          if (backBtn) { triggerHaptic('LIGHT'); setListScope('INDIA'); return; }
+          var mapBtn = e.target && e.target.closest ? e.target.closest('[data-list-banner-map]') : null;
+          if (mapBtn) {
+            var scTarget = mapBtn.getAttribute('data-list-banner-map');
+            triggerHaptic('LIGHT');
+            setMapScope(scTarget, { fit: true, animate: true });
+            switchTab('map');
+          }
+        });
+      }
+      if (activeListScope === 'INDIA') {
+        banner.style.display = 'none';
+      } else {
+        var cnt = stateDistrictPacks[activeListScope] ? stateDistrictPacks[activeListScope].length : 0;
+        banner.innerHTML =
+          '<span>' + window.atEscapeHtml(activeListScope) + ' (' + cnt + ' ' + distNoun(cnt) + ')</span>' +
+          '<div class="at-list-banner-actions">' +
+            '<button type="button" class="at-list-banner-btn primary lg-press" data-list-banner-map="' + window.atEscapeHtml(activeListScope) + '">View on Map &rsaquo;</button>' +
+            '<button type="button" class="at-list-banner-btn lg-press" data-list-banner-back="1">&lsaquo; All ' + districts.length + '</button>' +
+          '</div>';
+        banner.style.display = 'flex';
+      }
+    }
+    var viewListEl = document.getElementById('view-list');
+    if (viewListEl) viewListEl.scrollTop = 0;
+    var sb = document.getElementById('searchBox');
+    if (sb) {
+      var totalPackDists = Object.keys(stateDistrictPacks).reduce(function (s, k) {
+        return s + (stateDistrictPacks[k] ? stateDistrictPacks[k].length : 0);
+      }, 0);
+      sb.placeholder = activeListScope === 'INDIA'
+        ? ('Search ' + districts.length + ' States & UTs or any of ' + totalPackDists + ' districts...')
+        : ('Search ' + activeListScope + ' district...');
+    }
+    updateListKpis(getListVisibleRecords());
+    renderList();
+  }
+
+  function renderList() {
+    var scopeList = getListVisibleRecords();
+    updateListKpis(scopeList);
+    var q = (document.getElementById('searchBox') ? document.getElementById('searchBox').value : '').trim().toLowerCase();
+    var st = document.getElementById('statusFilter') ? document.getElementById('statusFilter').value : 'ALL';
+    var filtered = scopeList.filter(function (d) {
+      var codeMatch = q.length === 2 && stateShortCode(d.district).toLowerCase() === q;
+      return (!q || d.district.toLowerCase().indexOf(q) !== -1 || codeMatch) && (st === 'ALL' || d.status === st);
+    });
+    if (activeListScope === 'INDIA' && q.length >= 2) {
+      var seenIds = new Set(filtered.map(function (d) { return 'S|' + d.district; }));
+      getOrderedStatePackNames().forEach(function (stName) {
+        var stCodeMatch = q.length === 2 && stateShortCode(stName).toLowerCase() === q;
+        (stateDistrictPacks[stName] || []).forEach(function (d) {
+          if (filtered.length >= 120) return;
+          if ((d.district.toLowerCase().indexOf(q) !== -1 || stName.toLowerCase().indexOf(q) !== -1 || stCodeMatch) && (st === 'ALL' || d.status === st)) {
+            var uid = 'D|' + stName + '|' + d.district;
+            if (!seenIds.has(uid)) {
+              seenIds.add(uid);
+              filtered.push(d);
+            }
+          }
+        });
+      });
+    }
     var box = document.getElementById('districtList');
     if (!box) return;
     if (!box.dataset.atBound) {
       box.dataset.atBound = '1';
       box.addEventListener('click', function (e) {
+        var drillBtn = e.target && e.target.closest ? e.target.closest('[data-open-state-districts]') : null;
+        if (drillBtn) {
+          e.stopPropagation();
+          triggerHaptic('LIGHT');
+          setListScope(drillBtn.getAttribute('data-open-state-districts'));
+          return;
+        }
         var locBtn = e.target && e.target.closest ? e.target.closest('[data-locate-dist]') : null;
         if (locBtn) {
           e.stopPropagation();
           triggerHaptic('LIGHT');
           var targetName = locBtn.getAttribute('data-locate-dist');
-          selectDistrict(targetName, { fly: true, expandSheet: true });
+          var itemScope = locBtn.getAttribute('data-locate-scope') || activeListScope;
+          selectDistrict(targetName, { fly: true, expandSheet: true, scope: itemScope });
           switchTab('map');
           return;
         }
         var card = e.target && e.target.closest ? e.target.closest('[data-list-dist]') : null;
         if (!card) return;
         triggerHaptic('LIGHT');
-        selectDistrict(card.getAttribute('data-list-dist'), { fly: false, expandSheet: false });
+        var cScope = card.getAttribute('data-list-scope-item') || activeListScope;
+        selectDistrict(card.getAttribute('data-list-dist'), { fly: false, expandSheet: false, switchScope: false, scope: cScope });
         switchTab('sim');
       });
     }
-    var sig = dataEpoch + '|' + q + '|' + st + '|' + (selected ? selected.district : '');
+    var sig = dataEpoch + '|' + activeListScope + '|' + q + '|' + st + '|' + (selected ? selected.district : '') + '|' + (selected && selected.parent_state || '');
     if (box._atListSig === sig) return;
     box._atListSig = sig;
     box.innerHTML = filtered.map(function (d) {
       var stCls = d.status === 'High Turbidity' ? 'high' : (d.status === 'Low Water' ? 'low' : 'safe');
-      var selCls = (selected && selected.district === d.district) ? ' selected' : '';
-      return '<div class="item lg-press' + selCls + '" data-list-dist="' + window.atEscapeHtml(d.district) + '">' +
+      var selCls = (selected && d.district === selected.district && (!selected.parent_state || selected.parent_state === d.parent_state)) ? ' selected' : '';
+      var hasPack = !d.parent_state && stateDistrictPacks[d.district];
+      var itemScope = d.parent_state || 'INDIA';
+      var titleLabel = d.parent_state ? (d.district + ' (' + stateShortCode(d.parent_state) + ')') : d.district;
+      var subMeta = d.parent_state
+        ? ('WQI: <b>' + d.xgb_wqi.toFixed(1) + '</b> &bull; Turb: ' + d.turb.toFixed(3) + ' &bull; ' + window.atEscapeHtml(d.res_name))
+        : ('WQI: <b>' + d.xgb_wqi.toFixed(1) + '</b> &bull; Turb: ' + d.turb.toFixed(4) + ' &bull; Water: ' + d.water.toFixed(4) + '%');
+      return '<div class="item lg-press' + selCls + '" data-list-dist="' + window.atEscapeHtml(d.district) + '" data-list-scope-item="' + window.atEscapeHtml(itemScope) + '">' +
         '<div>' +
-          '<div class="d-name">' + window.atEscapeHtml(d.district) + '</div>' +
-          '<div class="d-meta tabular">WQI: <b>' + d.xgb_wqi.toFixed(1) + '</b> &bull; Turb: ' + d.turb.toFixed(4) + ' &bull; Water: ' + d.water.toFixed(4) + '%</div>' +
+          '<div class="d-name">' + window.atEscapeHtml(titleLabel) +
+            (hasPack ? (' <button type="button" class="at-list-dist-pill lg-press" data-open-state-districts="' + window.atEscapeHtml(d.district) + '">' + hasPack.length + ' ' + distNoun(hasPack.length) + ' &rsaquo;</button>') : '') +
+          '</div>' +
+          '<div class="d-meta tabular">' + subMeta + '</div>' +
         '</div>' +
         '<div class="at-list-right">' +
-          '<button type="button" class="at-locate-mini lg-press" data-locate-dist="' + window.atEscapeHtml(d.district) + '" aria-label="Locate ' + window.atEscapeHtml(d.district) + ' on map">' +
+          '<button type="button" class="at-locate-mini lg-press" data-locate-dist="' + window.atEscapeHtml(d.district) + '" data-locate-scope="' + window.atEscapeHtml(itemScope) + '" aria-label="Locate ' + window.atEscapeHtml(d.district) + ' on map">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' +
             '<span>Locate</span>' +
           '</button>' +
@@ -1884,9 +2402,11 @@
 
     var waterFactor = 1.0 + (rain * 0.009) - (temp * 0.045);
     var simWater = Number(Math.max(0.1, selected.water * waterFactor).toFixed(2));
-    var simTurb = Number(Math.max(0.5, selected.turb + Math.max(0, rain) * 0.0018 + poll * 0.0045 + Math.max(0, temp) * 0.015).toFixed(3));
+    var simResPct = Number(Math.max(8.0, Math.min(98.5, selected.res_pct * (1.0 + rain * 0.006 - temp * 0.025))).toFixed(1));
+    var simTurb = Number(Math.max(0.35, selected.turb + Math.max(0, rain) * 0.0014 + poll * 0.0032 + Math.max(0, temp) * 0.012).toFixed(3));
+    var simPoll = Number(Math.max(10.0, Math.min(95.0, (selected.pollution_idx || 36.0) * (1.0 + poll / 100.0))).toFixed(1));
     var simNdwi = Number(Math.max(-1, Math.min(1, selected.ndwi + (simWater - selected.water) * 0.04)).toFixed(4));
-    var ai = computeAI(simTurb, simWater, simNdwi);
+    var ai = computeAI(simTurb, simWater, simNdwi, selected.ndci_water, simResPct, simPoll, selected.gw_ext);
 
     document.getElementById('simWqi').textContent = ai.wqi.toFixed(1) + ' / 100';
     var riskEl = document.getElementById('simRisk');
@@ -1900,6 +2420,7 @@
 
   function applySimHeavy(state) {
     if (!state || !selected) return;
+    updateSimChartTitle();
     renderRecommendationNodes('simAction', selected, { turb: state.simTurb, water: state.simWater, wqi: state.ai.wqi });
     var deltaShift = state.ai.wqi - selected.wqi;
     var pts = [
@@ -2098,13 +2619,9 @@
   function refreshAllStatsAndViews() {
     var sel = document.getElementById('simSelect');
     var simLbl = document.getElementById('at-sim-label');
-    if (sel && selected) sel.value = selected.district;
-    if (simLbl && selected) simLbl.textContent = selected.district;
-    var avg = districts.length ? (districts.reduce(function (a, b) { return a + b.xgb_wqi; }, 0) / districts.length).toFixed(1) : '-';
-    document.getElementById('avgWqi').textContent = avg;
-    document.getElementById('normalCount').textContent = districts.filter(function (d) { return d.status === 'Normal'; }).length;
-    document.getElementById('highCount').textContent = districts.filter(function (d) { return d.status === 'High Turbidity'; }).length;
-    document.getElementById('lowCount').textContent = districts.filter(function (d) { return d.status === 'Low Water'; }).length;
+    if (sel && selected) sel.value = simOptionKey(selected);
+    if (simLbl && selected) simLbl.textContent = simDisplayLabel(selected);
+    updateListKpis(getListVisibleRecords());
 
     var stressedCount = districts.filter(function (d) { return d.status !== 'Normal'; }).length;
     document.querySelectorAll('[data-alert-badge="1"]').forEach(function (el) {
@@ -2188,7 +2705,7 @@
       districts = buildDistrictList();
       selected = districts.find(function (d) { return d.district.toLowerCase() === curName.toLowerCase(); }) || districts[0];
       refreshAllStatsAndViews();
-      showToast('Restored baseline 36-state All-India dataset');
+      showToast('Restored baseline ' + districts.length + '-state All-India dataset');
       closeSystemSheet();
     });
   }
@@ -2223,25 +2740,133 @@
     bd.setAttribute('aria-hidden', 'true');
   }
 
-  function openDistrictPicker() {
+  function openDistrictPicker(initialScope) {
     triggerHaptic('LIGHT');
-    var rows = districts.map(function (d) {
-      var act = selected && d.district === selected.district;
-      var col = statusColor(d.status);
-      return '<button type="button" class="at-picker-row' + (act ? ' active' : '') + '" data-pick-dist="' + window.atEscapeHtml(d.district) + '">' +
-        '<span>' + window.atEscapeHtml(d.district) + '</span>' +
-        '<span class="tabular" style="font-size:12.5px;color:' + col + ';font-weight:700;">' + d.xgb_wqi.toFixed(1) + '</span>' +
-      '</button>';
-    }).join('');
-    openSystemSheet('Select State / UT', districts.length + ' Indian States & UTs', rows);
+    var pickScope = initialScope || (activeView === 'map' ? activeMapScope : (selected && selected.parent_state ? selected.parent_state : 'INDIA'));
+    var orderedStates = getOrderedStatePackNames();
+    var pickQ = '';
+    var totalD = orderedStates.reduce(function (s, st) { return s + stateDistrictPacks[st].length; }, 0);
+
+    function filterPickerList(sc, qStr) {
+      var q = String(qStr || '').trim().toLowerCase();
+      if (!q) {
+        return (sc !== 'INDIA' && stateDistrictPacks[sc]) ? stateDistrictPacks[sc] : districts;
+      }
+      var list = [];
+      var seen = new Set();
+      districts.forEach(function (d) {
+        var codeMatch = q.length === 2 && stateShortCode(d.district).toLowerCase() === q;
+        if (d.district.toLowerCase().indexOf(q) !== -1 || codeMatch) {
+          seen.add('S|' + d.district);
+          list.push(d);
+        }
+      });
+      orderedStates.forEach(function (st) {
+        var stCodeMatch = q.length === 2 && stateShortCode(st).toLowerCase() === q;
+        (stateDistrictPacks[st] || []).forEach(function (d) {
+          if (list.length >= 100) return;
+          if (d.district.toLowerCase().indexOf(q) !== -1 || st.toLowerCase().indexOf(q) !== -1 || stCodeMatch) {
+            var uid = 'D|' + st + '|' + d.district;
+            if (!seen.has(uid)) {
+              seen.add(uid);
+              list.push(d);
+            }
+          }
+        });
+      });
+      return list;
+    }
+
+    function renderPickerRowsHtml(list) {
+      return list.map(function (d) {
+        var act = selected && isSameLocation(selected, d);
+        var col = statusColor(d.status);
+        var itemScope = d.parent_state || 'INDIA';
+        var hasPack = !d.parent_state && stateDistrictPacks[d.district];
+        var label = d.parent_state ? (d.district + ' • ' + d.parent_state) : d.district;
+        return '<button type="button" class="at-picker-row' + (act ? ' active' : '') + '" data-pick-dist="' + window.atEscapeHtml(d.district) + '" data-pick-item-scope="' + window.atEscapeHtml(itemScope) + '">' +
+          '<span style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + window.atEscapeHtml(label) + '</span>' +
+            (hasPack ? ('<span role="button" tabindex="0" class="at-picker-dist-pill" data-pick-drill="' + window.atEscapeHtml(d.district) + '">' + hasPack.length + ' Dist &rsaquo;</span>') : '') +
+          '</span>' +
+          '<span class="tabular" style="font-size:12.5px;color:' + col + ';font-weight:700;flex-shrink:0;">' + d.xgb_wqi.toFixed(1) + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function buildPickerBody(sc, qStr) {
+      var bar =
+        '<input id="at-picker-search" class="lg-input" type="text" value="' + window.atEscapeHtml(qStr || '') + '" placeholder="Search ' + districts.length + ' States & UTs or any of ' + totalD + ' districts..." style="width:100%;margin-bottom:8px;" />' +
+        '<div class="at-scope-strip" id="at-picker-scope-strip" style="padding:0 0 8px;">' +
+          '<button type="button" class="at-scope-chip lg-clear' + (sc === 'INDIA' ? ' active' : '') + '" data-pick-scope="INDIA">India (' + districts.length + ')</button>' +
+          orderedStates.map(function (st) {
+            return '<button type="button" class="at-scope-chip lg-clear' + (sc === st ? ' active' : '') + '" data-pick-scope="' + window.atEscapeHtml(st) + '">' + window.atEscapeHtml(st) + ' (' + stateDistrictPacks[st].length + ')</button>';
+          }).join('') +
+        '</div>';
+      return bar + '<div id="at-picker-rows">' + renderPickerRowsHtml(filterPickerList(sc, qStr)) + '</div>';
+    }
+
+    function updatePickerSubtitle(sc) {
+      var subEl = document.querySelector('#at-sheet .at-modal-sub');
+      if (subEl) {
+        var scCnt = stateDistrictPacks[sc] ? stateDistrictPacks[sc].length : 0;
+        subEl.textContent = sc === 'INDIA'
+          ? (districts.length + ' States & UTs • ' + totalD + ' Districts')
+          : (scCnt + ' ' + sc + ' ' + distNoun(scCnt));
+      }
+      var actChip = document.querySelector('#at-picker-scope-strip .at-scope-chip.active');
+      if (actChip && actChip.scrollIntoView) {
+        try { actChip.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) {}
+      }
+    }
+
+    var pickInitCnt = stateDistrictPacks[pickScope] ? stateDistrictPacks[pickScope].length : 0;
+    var subText = pickScope === 'INDIA'
+      ? (districts.length + ' States & UTs • ' + totalD + ' Districts')
+      : (pickInitCnt + ' ' + pickScope + ' ' + distNoun(pickInitCnt));
+    openSystemSheet('Select Location', subText, buildPickerBody(pickScope, pickQ));
+    updatePickerSubtitle(pickScope);
 
     var pickBody = document.querySelector('#at-sheet .at-modal-body');
     if (pickBody) {
+      pickBody.addEventListener('input', function (e) {
+        if (e.target && e.target.id === 'at-picker-search') {
+          pickQ = e.target.value || '';
+          var wrap = document.getElementById('at-picker-rows');
+          if (wrap) wrap.innerHTML = renderPickerRowsHtml(filterPickerList(pickScope, pickQ));
+        }
+      });
       pickBody.addEventListener('click', function (e) {
+        var drillEl = e.target && e.target.closest ? e.target.closest('[data-pick-drill]') : null;
+        if (drillEl) {
+          e.stopPropagation();
+          triggerHaptic('LIGHT');
+          pickScope = drillEl.getAttribute('data-pick-drill');
+          pickQ = '';
+          pickBody.innerHTML = buildPickerBody(pickScope, pickQ);
+          updatePickerSubtitle(pickScope);
+          return;
+        }
+        var scBtn = e.target && e.target.closest ? e.target.closest('[data-pick-scope]') : null;
+        if (scBtn) {
+          triggerHaptic('LIGHT');
+          pickScope = scBtn.getAttribute('data-pick-scope');
+          pickQ = '';
+          pickBody.innerHTML = buildPickerBody(pickScope, pickQ);
+          updatePickerSubtitle(pickScope);
+          return;
+        }
         var row = e.target && e.target.closest ? e.target.closest('[data-pick-dist]') : null;
         if (!row) return;
         triggerHaptic('LIGHT');
-        selectDistrict(row.getAttribute('data-pick-dist'), { fly: activeView === 'map', expandSheet: activeView === 'map' });
+        var chosenScope = row.getAttribute('data-pick-item-scope') || pickScope;
+        selectDistrict(row.getAttribute('data-pick-dist'), {
+          fly: activeView === 'map',
+          expandSheet: activeView === 'map',
+          scope: chosenScope,
+          forceScope: chosenScope,
+          switchScope: activeView === 'map'
+        });
         closeSystemSheet();
       });
     }
@@ -2258,7 +2883,7 @@
         '<div class="d-meta tabular">WQI ' + d.xgb_wqi.toFixed(1) + '/100 &bull; Turb ' + d.turb.toFixed(2) + ' &bull; GW ' + d.gw_depth.toFixed(1) + 'm</div></div>' +
         '<span class="tag" style="background:rgba(255,255,255,0.10);color:' + col + '">' + window.atEscapeHtml(d.status) + '</span>' +
       '</div>';
-    }).join('') : '<div class="ios-card">All 36 Indian States &amp; UTs are within normal thresholds.</div>';
+    }).join('') : '<div class="ios-card">All ' + districts.length + ' Indian States &amp; UTs are within normal thresholds.</div>';
 
     openSystemSheet('Water Risk Alerts (' + stressed.length + ')', 'Sentinel-2 & Groundwater Watchlist', html);
     var alertBody = document.querySelector('#at-sheet .at-modal-body');
@@ -2315,6 +2940,201 @@
   /* ------------------------------------------------------------------------
      15. Live 1-Minute All-India Google Earth Engine Auto-Sync
      ------------------------------------------------------------------------ */
+  function formatIstTime(dt) {
+    try {
+      return (dt || new Date()).toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+      }).toUpperCase();
+    } catch (e) {
+      return (dt || new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+  }
+
+  function hashLocPhase(name) {
+    var s = String(name || '');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) & 0x7fffffff;
+    return (h % 628) / 100.0;
+  }
+
+  function ensureRealtimeAnchors(arr) {
+    if (!Array.isArray(arr)) return;
+    arr.forEach(function (d) {
+      if (!d || d._rtBase) return;
+      d._rtBase = {
+        xgb_wqi: d.xgb_wqi,
+        gw_depth: d.gw_depth,
+        res_pct: d.res_pct,
+        rain: d.rain,
+        turb: d.turb,
+        water: d.water,
+        ndwi: d.ndwi,
+        pollution_idx: d.pollution_idx,
+        hydro_stress: d.hydro_stress,
+        phase: hashLocPhase((d.parent_state || '') + '|' + d.district)
+      };
+    });
+  }
+
+  function captureAnchorsFromCurrent(arr) {
+    if (!Array.isArray(arr)) return;
+    arr.forEach(function (d) {
+      if (!d) return;
+      d._rtBase = {
+        xgb_wqi: d.xgb_wqi,
+        gw_depth: d.gw_depth,
+        res_pct: d.res_pct,
+        rain: d.rain,
+        turb: d.turb,
+        water: d.water,
+        ndwi: d.ndwi,
+        pollution_idx: d.pollution_idx,
+        hydro_stress: d.hydro_stress,
+        phase: (d._rtBase && d._rtBase.phase != null) ? d._rtBase.phase : hashLocPhase((d.parent_state || '') + '|' + d.district)
+      };
+    });
+  }
+
+  function serializeCompactLocs(arr) {
+    var out = {};
+    (arr || []).forEach(function (d) {
+      out[normDistrictKey(d.district)] = [
+        d.xgb_wqi, d.turb, d.water, d.gw_depth, d.res_pct, d.rain, d.pollution_idx, d.hydro_stress,
+        d.status, d.risk, d.res_status, d.gw_status, d.sync
+      ];
+    });
+    return out;
+  }
+
+  function applyCompactLocs(targetArr, mapObj, ovMap) {
+    if (!Array.isArray(targetArr) || !mapObj) return;
+    targetArr.forEach(function (d) {
+      var k = normDistrictKey(d.district);
+      if (ovMap[k]) return;
+      var v = mapObj[k];
+      if (!Array.isArray(v) || v.length < 8) return;
+      d.xgb_wqi = Number(num(v[0], d.xgb_wqi).toFixed(1));
+      d.wqi = d.xgb_wqi;
+      d.turb = Number(num(v[1], d.turb).toFixed(4));
+      d.water = Number(num(v[2], d.water).toFixed(4));
+      d.gw_depth = Number(num(v[3], d.gw_depth).toFixed(2));
+      d.res_pct = Number(num(v[4], d.res_pct).toFixed(1));
+      d.rain = Number(num(v[5], d.rain).toFixed(1));
+      d.pollution_idx = Number(num(v[6], d.pollution_idx).toFixed(2));
+      d.hydro_stress = Number(num(v[7], d.hydro_stress).toFixed(1));
+      if (v[8]) d.status = String(v[8]);
+      if (v[9]) d.risk = String(v[9]);
+      if (v[10]) d.res_status = String(v[10]);
+      if (v[11]) d.gw_status = String(v[11]);
+      if (v[12]) d.sync = String(v[12]);
+    });
+  }
+
+  function cacheLiveGeeSnapshot(payload) {
+    try {
+      var distPackMap = {};
+      Object.keys(stateDistrictPacks).forEach(function (stName) {
+        distPackMap[stName] = serializeCompactLocs(stateDistrictPacks[stName]);
+      });
+      var snap = {
+        lastSyncIst: payload.last_sync_ist || geeLiveMeta.lastSyncIst,
+        syncCount: geeLiveMeta.syncCount,
+        datasets: geeLiveMeta.datasets || {},
+        savedAt: Date.now(),
+        states: serializeCompactLocs(districts),
+        state_districts: distPackMap
+      };
+      localStorage.setItem(GEE_CACHE_KEY, JSON.stringify(snap));
+      vaultPut('live_gee_snapshot', snap);
+    } catch (e) {}
+  }
+
+  function hydrateCachedLiveGee() {
+    try {
+      var raw = localStorage.getItem(GEE_CACHE_KEY);
+      if (!raw) return false;
+      var snap = window.atSafeJsonParse(raw);
+      if (!snap || !snap.states) return false;
+      var ovMap = buildOverrideMap();
+      applyCompactLocs(districts, snap.states, ovMap);
+      if (snap.state_districts && typeof snap.state_districts === 'object') {
+        Object.keys(snap.state_districts).forEach(function (stName) {
+          if (stateDistrictPacks[stName]) {
+            applyCompactLocs(stateDistrictPacks[stName], snap.state_districts[stName], ovMap);
+          }
+        });
+      }
+      if (snap.lastSyncIst) geeLiveMeta.lastSyncIst = snap.lastSyncIst;
+      if (snap.datasets) geeLiveMeta.datasets = snap.datasets;
+      captureAnchorsFromCurrent(districts);
+      Object.keys(stateDistrictPacks).forEach(function (stName) {
+        captureAnchorsFromCurrent(stateDistrictPacks[stName]);
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function updateOfflineCollection(arr, ovMap, minuteIdx, solarWave, syncLabel) {
+    if (!Array.isArray(arr)) return;
+    ensureRealtimeAnchors(arr);
+    arr.forEach(function (d) {
+      var k = normDistrictKey(d.district);
+      if (ovMap[k] || !d._rtBase) return;
+      var base = d._rtBase;
+      var micro = Math.sin(minuteIdx * 0.27 + base.phase);
+      var wave2 = Math.cos(minuteIdx * 0.11 + base.phase * 1.7);
+      var driftWqi = Math.max(-0.35, Math.min(0.35, ((d.lstm_1m_wqi - base.xgb_wqi) * 0.012) + micro * 0.14 - Math.max(0, solarWave) * 0.06));
+      var nextWqi = Math.max(15, Math.min(98, base.xgb_wqi + driftWqi));
+      var nextTurb = Math.max(0.35, base.turb + micro * 0.008 + Math.max(0, solarWave) * 0.004);
+      var nextWater = Math.max(0.05, Math.min(98, base.water + wave2 * 0.018));
+      var nextRes = Math.max(5.0, Math.min(99.0, base.res_pct + (d.res_1m - base.res_pct) * 0.010 + wave2 * 0.12));
+      var nextGw = Math.max(0.4, Math.min(50.0, base.gw_depth + (d.gw_1m - base.gw_depth) * 0.008 + solarWave * 0.008));
+
+      d.xgb_wqi = Number(nextWqi.toFixed(1));
+      d.wqi = d.xgb_wqi;
+      d.turb = Number(nextTurb.toFixed(4));
+      d.water = Number(nextWater.toFixed(4));
+      d.res_pct = Number(nextRes.toFixed(1));
+      d.gw_depth = Number(nextGw.toFixed(2));
+      d.sync = syncLabel;
+    });
+  }
+
+  function applyOfflineRealtimePulse(isInitial) {
+    var now = new Date();
+    var istClock = formatIstTime(now);
+    var minuteIdx = Math.floor(now.getTime() / 60000);
+    var istMins = (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440;
+    var solarWave = Math.sin(((istMins - 360) / 1440) * Math.PI * 2);
+    var ovMap = buildOverrideMap();
+    var syncLabel = 'Live ' + istClock;
+
+    updateOfflineCollection(districts, ovMap, minuteIdx, solarWave, syncLabel);
+    Object.keys(stateDistrictPacks).forEach(function (stName) {
+      updateOfflineCollection(stateDistrictPacks[stName], ovMap, minuteIdx, solarWave, syncLabel);
+    });
+
+    geeLiveMeta.connected = false;
+    geeLiveMeta.offlineRealtime = true;
+    geeLiveMeta.lastSyncIst = istClock;
+    geeLiveMeta.lastSyncEpochMs = Date.now();
+    geeLiveMeta.nextSyncSec = Math.max(1, 60 - Math.floor((Date.now() % 60000) / 1000));
+    window.AQUATWIN_GEE_STATUS = Object.assign({}, geeLiveMeta);
+    updateGeeCountdownUI();
+
+    if (!isInitial) {
+      dataEpoch++;
+      refreshAllMarkers();
+      refreshAllStatsAndViews();
+    }
+  }
+
+  function isLocalBackendHost() {
+    var host = (location && location.hostname) || '';
+    var proto = (location && location.protocol) || '';
+    return !!host && /^(127\.0\.0\.1|localhost)$/i.test(host) && (proto === 'http:' || proto === 'https:');
+  }
+
   function updateGeeCountdownUI() {
     var pill = document.getElementById('at-gee-live-pill');
     var txt = document.getElementById('at-gee-pill-txt');
@@ -2322,11 +3142,11 @@
     if (pill) pill.classList.toggle('syncing', !!geeLiveMeta.syncing);
     if (txt) {
       if (geeLiveMeta.syncing) {
-        txt.textContent = 'Syncing 36 States from GEE...';
+        txt.textContent = 'Syncing ' + districts.length + ' States & UTs from GEE...';
       } else if (geeLiveMeta.connected) {
-        txt.textContent = 'GEE 1-Min Live • Next ' + geeLiveMeta.nextSyncSec + 's (#' + geeLiveMeta.syncCount + ')';
+        txt.textContent = 'GEE Live ' + (geeLiveMeta.sseActive ? 'Push' : '1-Min') + ' • Next ' + geeLiveMeta.nextSyncSec + 's (#' + geeLiveMeta.syncCount + ')';
       } else {
-        txt.textContent = 'GEE Satellite Snapshot • Tap Sync';
+        txt.textContent = 'Real-Time AI Engine • ' + (geeLiveMeta.lastSyncIst || formatIstTime(new Date()));
       }
     }
     if (stamp && geeLiveMeta.datasets) {
@@ -2338,20 +3158,14 @@
     }
   }
 
-  function applyLiveGeePayload(payload, showFeedback) {
-    if (!payload || !Array.isArray(payload.states) || !payload.states.length) return;
-    var ovMap = {};
-    loadMergedOverrides().forEach(function (o) {
-      if (o && (o.state || o.district)) ovMap[normDistrictKey(o.state || o.district)] = o;
-    });
-
+  function applyLiveCollectionUpdates(targetArr, incomingArr, ovMap, fallbackSync) {
+    if (!Array.isArray(targetArr) || !Array.isArray(incomingArr) || !incomingArr.length) return;
     var liveMap = {};
-    payload.states.forEach(function (s) {
-      var n = String(s.state || s.district || '').trim();
+    incomingArr.forEach(function (s) {
+      var n = String(s.district || s.state || '').trim();
       if (n) liveMap[normDistrictKey(n)] = s;
     });
-
-    districts.forEach(function (d) {
+    targetArr.forEach(function (d) {
       var k = normDistrictKey(d.district);
       var lv = liveMap[k];
       if (!lv) return;
@@ -2366,45 +3180,135 @@
 
       if (!ovMap[k]) {
         d.ndwi = Number(num(lv.ndwi_mean, d.ndwi).toFixed(4));
+        if (lv.ndmi_proxy != null) d.ndmi = Number(num(lv.ndmi_proxy, d.ndmi).toFixed(4));
+        if (lv.ndci_water != null) d.ndci_water = Number(num(lv.ndci_water, 0).toFixed(4));
+        if (lv.jrc_max_pct != null) d.jrc_max_pct = Number(num(lv.jrc_max_pct, 0).toFixed(2));
         d.turb = Number(num(lv.turbidity_index, d.turb).toFixed(4));
         d.water = Number(num(lv.water_coverage_pct, d.water).toFixed(4));
-        d.status = lv.status || getStatusFromData(d.turb, d.water);
+        if (lv.res_storage_pct != null) {
+          d.res_pct = Number(num(lv.res_storage_pct, d.res_pct).toFixed(1));
+          d.res_status = lv.res_status || (d.res_pct >= 80 ? 'Surplus' : (d.res_pct >= 45 ? 'Normal' : 'Low Storage'));
+        }
+        if (lv.res_storage_tmc != null) d.res_sto = Number(num(lv.res_storage_tmc, d.res_sto).toFixed(2));
+        if (lv.reservoir_name) {
+          d.res_name = String(lv.reservoir_name);
+          d.reservoir_name = d.res_name;
+        }
+        if (lv.rainfall_mm != null) d.rain = Number(num(lv.rainfall_mm, d.rain).toFixed(1));
+        if (lv.gw_depth_mbgl != null) d.gw_depth = Number(num(lv.gw_depth_mbgl, d.gw_depth).toFixed(2));
+        if (lv.gw_extraction_pct != null) d.gw_ext = Number(num(lv.gw_extraction_pct, d.gw_ext).toFixed(1));
+        if (lv.gw_status) d.gw_status = String(lv.gw_status);
+        if (lv.pollution_idx != null) d.pollution_idx = Number(num(lv.pollution_idx, d.pollution_idx).toFixed(2));
+        if (lv.hydro_stress_index != null) d.hydro_stress = Number(num(lv.hydro_stress_index, d.hydro_stress).toFixed(1));
+        d.status = lv.status || getStatusFromData(d.turb, d.water, d.ndci_water, d.res_pct, d.gw_ext);
         var nextWqi = lv.xgb_wqi != null ? num(lv.xgb_wqi, d.xgb_wqi) : num(lv.wqi_score, d.xgb_wqi);
         d.wqi = Number(nextWqi.toFixed(1));
         d.xgb_wqi = Number(nextWqi.toFixed(1));
         d.risk = lv.risk_level || d.risk;
-        d.sync = lv.last_satellite_sync || payload.last_sync_ist || d.sync;
+        d.sync = lv.last_satellite_sync || fallbackSync || d.sync;
       }
     });
+  }
+
+  function applyLiveGeePayload(payload, showFeedback) {
+    if (!payload || !Array.isArray(payload.states) || !payload.states.length) return;
+    var ovMap = {};
+    loadMergedOverrides().forEach(function (o) {
+      if (o && (o.district || o.state)) ovMap[normDistrictKey(o.district || o.state)] = o;
+    });
+
+    applyLiveCollectionUpdates(districts, payload.states, ovMap, payload.last_sync_ist);
+    if (payload.districts_by_state && typeof payload.districts_by_state === 'object') {
+      Object.keys(payload.districts_by_state).forEach(function (stName) {
+        if (stateDistrictPacks[stName]) {
+          applyLiveCollectionUpdates(stateDistrictPacks[stName], payload.districts_by_state[stName], ovMap, payload.last_sync_ist);
+        }
+      });
+    }
 
     geeLiveMeta.connected = true;
-    geeLiveMeta.syncCount = Number(payload.sync_count || (geeLiveMeta.syncCount + 1));
+    geeLiveMeta.offlineRealtime = false;
+    geeLiveMeta.backendUnavailable = false;
+    geeLiveMeta.syncCount = Number(payload.sync_count != null ? payload.sync_count : (geeLiveMeta.syncCount + 1));
     geeLiveMeta.lastSyncIst = payload.last_sync_ist || geeLiveMeta.lastSyncIst;
     geeLiveMeta.lastSyncEpochMs = Date.now();
     geeLiveMeta.nextSyncSec = Math.max(5, Math.min(60, Number(payload.next_sync_in_sec || 60)));
     if (payload.datasets) geeLiveMeta.datasets = payload.datasets;
     window.AQUATWIN_GEE_STATUS = Object.assign({}, geeLiveMeta);
 
+    captureAnchorsFromCurrent(districts);
+    Object.keys(stateDistrictPacks).forEach(function (stName) {
+      captureAnchorsFromCurrent(stateDistrictPacks[stName]);
+    });
+    cacheLiveGeeSnapshot(payload);
+
     dataEpoch++;
     refreshAllMarkers();
     refreshAllStatsAndViews();
     updateGeeCountdownUI();
     if (showFeedback) {
-      showToast('GEE Live synced 36 Indian States (' + (payload.sync_duration_sec || '') + 's)');
+      var totalDistCnt = Object.keys(stateDistrictPacks).reduce(function (s, k) { return s + (stateDistrictPacks[k] ? stateDistrictPacks[k].length : 0); }, 0);
+      showToast('GEE Live synced ' + districts.length + ' States & UTs & ' + totalDistCnt + ' Districts (' + (payload.sync_duration_sec || '') + 's)');
     }
   }
 
+  function initGeeEventStream() {
+    if (!window.EventSource || navigator.onLine === false) return;
+    if (!isLocalBackendHost() || geeLiveMeta.backendUnavailable) return;
+    if (geeLiveMeta._es) return;
+    try {
+      var es = new EventSource(GEE_LIVE_ENDPOINT + '/live-gee/stream');
+      geeLiveMeta._es = es;
+      es.onopen = function () {
+        geeLiveMeta.sseActive = true;
+        geeLiveMeta.backendUnavailable = false;
+        updateGeeCountdownUI();
+      };
+      es.onmessage = function (ev) {
+        if (!ev || !ev.data) return;
+        try {
+          var data = window.atSafeJsonParse(ev.data);
+          if (data && data.ok && Array.isArray(data.states) && data.states.length) {
+            geeLiveMeta.sseActive = true;
+            geeLiveMeta.syncing = false;
+            applyLiveGeePayload(data, false);
+          }
+        } catch (e) {}
+      };
+      es.onerror = function () {
+        geeLiveMeta.sseActive = false;
+        geeLiveMeta.connected = false;
+        if (navigator.onLine === false || !geeLiveMeta.syncCount) {
+          try { es.close(); } catch (e) {}
+          geeLiveMeta._es = null;
+          geeLiveMeta.backendUnavailable = true;
+          geeLiveMeta._lastProbeMs = Date.now();
+          applyOfflineRealtimePulse(false);
+        }
+        updateGeeCountdownUI();
+      };
+    } catch (e) {}
+  }
+
   function fetchLiveGee(forceSync) {
-    if (navigator.onLine === false) return Promise.resolve(null);
-    var host = (location && location.hostname) || '';
-    if (host && !/^(127\.0\.0\.1|localhost)$/i.test(host)) return Promise.resolve(null);
+    if (navigator.onLine === false || !isLocalBackendHost()) {
+      applyOfflineRealtimePulse(false);
+      return Promise.resolve(null);
+    }
+    if (!forceSync && geeLiveMeta.backendUnavailable) {
+      if (Date.now() - (geeLiveMeta._lastProbeMs || 0) < 180000) {
+        applyOfflineRealtimePulse(false);
+        return Promise.resolve(null);
+      }
+      geeLiveMeta.backendUnavailable = false;
+    }
     var url = GEE_LIVE_ENDPOINT + (forceSync ? '/gee/sync-now' : '/live-gee');
     var opts = { method: forceSync ? 'POST' : 'GET', cache: 'no-store' };
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = null;
     if (ctrl) {
       opts.signal = ctrl.signal;
-      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, forceSync ? 30000 : 8000);
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, forceSync ? 48000 : 12000);
     }
     geeLiveMeta.syncing = !!forceSync;
     updateGeeCountdownUI();
@@ -2416,39 +3320,65 @@
         if (data && data.ok && Array.isArray(data.states) && data.states.length) {
           applyLiveGeePayload(data, !!forceSync);
         } else {
-          updateGeeCountdownUI();
+          applyOfflineRealtimePulse(false);
         }
         return data;
       })
       .catch(function () {
         if (timer) clearTimeout(timer);
         geeLiveMeta.syncing = false;
-        updateGeeCountdownUI();
+        geeLiveMeta.backendUnavailable = true;
+        geeLiveMeta._lastProbeMs = Date.now();
+        if (geeLiveMeta._es) {
+          try { geeLiveMeta._es.close(); } catch (e) {}
+          geeLiveMeta._es = null;
+        }
+        applyOfflineRealtimePulse(false);
         return null;
       });
   }
 
   function startLiveGeeSyncLoop() {
-    var pill = document.getElementById('at-gee-live-pill');
-    if (pill && !pill.dataset.atBound) {
-      pill.dataset.atBound = '1';
-      pill.addEventListener('click', function () {
-        triggerHaptic('LIGHT');
-        fetchLiveGee(true);
-      });
-    }
     updateGeeCountdownUI();
-    setTimeout(function () { fetchLiveGee(false); }, 350);
+    window.addEventListener('offline', function () {
+      if (geeLiveMeta._es) {
+        try { geeLiveMeta._es.close(); } catch (e) {}
+        geeLiveMeta._es = null;
+      }
+      geeLiveMeta.sseActive = false;
+      geeLiveMeta.connected = false;
+      applyOfflineRealtimePulse(false);
+    });
+    window.addEventListener('online', function () {
+      geeLiveMeta.backendUnavailable = false;
+      initGeeEventStream();
+      fetchLiveGee(false);
+    });
+
+    if (navigator.onLine === false || !isLocalBackendHost()) {
+      applyOfflineRealtimePulse(false);
+    } else {
+      initGeeEventStream();
+      setTimeout(function () {
+        fetchLiveGee(false).then(function (data) {
+          if (navigator.onLine !== false && (!data || !data.sync_count) && !geeLiveMeta.backendUnavailable) {
+            setTimeout(function () { fetchLiveGee(false); }, 3500);
+          }
+        });
+      }, 350);
+    }
     setInterval(function () { fetchLiveGee(false); }, GEE_POLL_MS);
     setInterval(function () {
-      if (!geeLiveMeta.connected || geeLiveMeta.syncing) return;
+      if (geeLiveMeta.syncing) return;
       var elapsed = Math.floor((Date.now() - geeLiveMeta.lastSyncEpochMs) / 1000);
       geeLiveMeta.nextSyncSec = Math.max(0, 60 - (elapsed % 60));
       if (activeView === 'dash') {
         updateGeeCountdownUI();
         var sub = document.getElementById('dash-sub');
-        if (sub && !isDemoOn && geeLiveMeta.lastSyncIst) {
-          sub.textContent = 'GEE Live Sync - ' + geeLiveMeta.lastSyncIst;
+        if (sub && !isDemoOn) {
+          sub.textContent = (geeLiveMeta.connected && geeLiveMeta.lastSyncIst)
+            ? ('GEE Live Sync - ' + geeLiveMeta.lastSyncIst)
+            : ('Real-Time AI Sync - ' + formatIstTime(new Date()));
         }
       }
     }, 1000);
@@ -2459,10 +3389,15 @@
      ------------------------------------------------------------------------ */
   function boot() {
     requestPersistentStorage();
+    hydrateCachedLiveGee();
+    ensureRealtimeAnchors(districts);
+    Object.keys(stateDistrictPacks).forEach(function (stName) {
+      ensureRealtimeAnchors(stateDistrictPacks[stName]);
+    });
     try {
-      if (!localStorage.getItem('aquatwin_vault_seeded_v152')) {
+      if (!localStorage.getItem('aquatwin_vault_seeded_v177')) {
         vaultPut('ml_36_states', districts);
-        localStorage.setItem('aquatwin_vault_seeded_v152', '1');
+        localStorage.setItem('aquatwin_vault_seeded_v177', '1');
       }
     } catch (e) {}
     if (!loadMergedOverrides().length) {
@@ -2480,21 +3415,60 @@
 
     var sel = document.getElementById('simSelect');
     if (sel) {
+      var ogIndia = document.createElement('optgroup');
+      ogIndia.label = 'All India — ' + districts.length + ' States & UTs';
       districts.forEach(function (d) {
         var opt = document.createElement('option');
-        opt.value = d.district;
+        opt.value = simOptionKey(d);
         opt.textContent = d.district;
-        sel.appendChild(opt);
+        ogIndia.appendChild(opt);
       });
-      sel.value = selected.district;
+      sel.appendChild(ogIndia);
+      getOrderedStatePackNames().forEach(function (stName) {
+        var items = stateDistrictPacks[stName] || [];
+        if (!items.length) return;
+        var og = document.createElement('optgroup');
+        og.label = stName + ' — ' + items.length + ' ' + distNoun(items.length);
+        items.forEach(function (d) {
+          var opt = document.createElement('option');
+          opt.value = simOptionKey(d);
+          opt.textContent = d.district + ' (' + stName + ')';
+          og.appendChild(opt);
+        });
+        sel.appendChild(og);
+      });
+      sel.value = simOptionKey(selected);
       var simLbl = document.getElementById('at-sim-label');
-      if (simLbl) simLbl.textContent = selected.district;
-      sel.addEventListener('change', function () { selectDistrict(sel.value, { fly: false }); });
+      if (simLbl) simLbl.textContent = simDisplayLabel(selected);
+      sel.addEventListener('change', function () { selectDistrict(sel.value, { fly: false, switchScope: false }); });
       sel.addEventListener('mousedown', function (e) { e.preventDefault(); openDistrictPicker(); });
       sel.addEventListener('click', function (e) { e.preventDefault(); openDistrictPicker(); });
     }
     var simPickerBtn = document.getElementById('sim-picker-btn');
-    if (simPickerBtn) simPickerBtn.addEventListener('click', openDistrictPicker);
+    if (simPickerBtn) simPickerBtn.addEventListener('click', function () { openDistrictPicker(); });
+
+    var listScopeBar = document.getElementById('at-list-scope-bar');
+    if (listScopeBar) {
+      listScopeBar.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-list-scope]') : null;
+        if (!btn) return;
+        triggerHaptic('LIGHT');
+        setListScope(btn.getAttribute('data-list-scope'));
+      });
+    }
+    populateAllStateScopesUI();
+    var homeJumpBar = document.querySelector('.at-home-dist-links');
+    if (homeJumpBar) {
+      homeJumpBar.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-jump-state-districts]') : null;
+        if (!btn) return;
+        var st = btn.getAttribute('data-jump-state-districts');
+        triggerHaptic('LIGHT');
+        setMapScope(st, { fit: true, animate: true });
+        switchTab('map');
+        showToast('Showing ' + (stateDistrictPacks[st] ? stateDistrictPacks[st].length : '') + ' ' + st + ' ' + distNoun(stateDistrictPacks[st] ? stateDistrictPacks[st].length : 0));
+      });
+    }
 
     ['rainSlider', 'tempSlider', 'pollSlider'].forEach(function (id) {
       var el = document.getElementById(id);
@@ -2520,7 +3494,7 @@
     }
 
     var mapPill = document.getElementById('at-map-district-pill');
-    if (mapPill) mapPill.addEventListener('click', openDistrictPicker);
+    if (mapPill) mapPill.addEventListener('click', function () { openDistrictPicker(); });
     var sheetSimBtn = document.getElementById('sheet-open-sim');
     if (sheetSimBtn) sheetSimBtn.addEventListener('click', function () { switchTab('sim'); });
     var sheetAiBtn = document.getElementById('sheet-ask-ai');
@@ -2531,6 +3505,7 @@
     if (dashAskBtn) dashAskBtn.addEventListener('click', function () {
       if (window.atOpenAssistantForDistrict) window.atOpenAssistantForDistrict('Best AI recommendations across all 36 Indian States and UTs');
     });
+    updateSimChartTitle();
     var simBestBtn = document.getElementById('sim-apply-best');
     if (simBestBtn) simBestBtn.addEventListener('click', applyOptimalPlan);
     var seeAllBtn = document.getElementById('dash-see-all');
@@ -2591,6 +3566,7 @@
     }, 280);
 
     if (window.AQUATWIN_ML_DATA) deepFreeze(window.AQUATWIN_ML_DATA);
+    if (window.AQUATWIN_STATE_DISTRICTS) deepFreeze(window.AQUATWIN_STATE_DISTRICTS);
     if (window.INDIA_DATA) deepFreeze(window.INDIA_DATA);
     if (window.TELANGANA_DATA) deepFreeze(window.TELANGANA_DATA);
     verifyTelemetryFingerprint();

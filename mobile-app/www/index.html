@@ -13,16 +13,17 @@
   <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
 
   <link rel="stylesheet" href="./vendor/leaflet.css" />
-  <link rel="stylesheet" href="./styles/liquid-glass.css?v=166" />
+  <link rel="stylesheet" href="./styles/liquid-glass.css?v=179" />
 
-  <script>window.AQUATWIN_VERSION = "1.166";</script>
+  <script>window.AQUATWIN_VERSION = "1.167";</script>
   <script defer src="./vendor/leaflet.js"></script>
   <script defer src="./vendor/chart.umd.min.js"></script>
   <script defer src="./tiles/manifest.js"></script>
-  <script defer src="./data.js"></script>
-  <script defer src="./ml_data.js"></script>
-  <script defer src="./js/app.js?v=166"></script>
-  <script defer src="./aquatwin_assistant.js?v=166"></script>
+  <script defer src="./data.js?v=179"></script>
+  <script defer src="./ml_data.js?v=179"></script>
+  <script defer src="./districts_data.js?v=179"></script>
+  <script defer src="./js/app.js?v=179"></script>
+  <script defer src="./aquatwin_assistant.js?v=179"></script>
 </head>
 <body class="at-glass-mode-regular">
   <div id="app-shell">
@@ -96,13 +97,6 @@
             <div class="at-top-livebar-track">
               <div class="at-top-livebar-fill" id="at-bar-fill" style="width:74%;"></div>
             </div>
-            <div class="at-gee-live-strip">
-              <button type="button" id="at-gee-live-pill" class="lg-press" title="Tap to force instant Google Earth Engine refresh">
-                <span class="at-gee-dot"></span>
-                <span id="at-gee-pill-txt">GEE 1-Min Live • Connecting...</span>
-              </button>
-              <span id="at-gee-scene-stamp" class="tabular" style="font-size:10.5px;color:var(--label-secondary);">S2 + GPM + GFS</span>
-            </div>
           </div>
         </div>
 
@@ -134,13 +128,13 @@
           </div>
           <div class="dash-bar">
             <span id="bar-safe" style="background:#22c55e;width:60%"></span>
-            <span id="bar-crit" style="background:#f59e0b;width:36%"></span>
-            <span id="bar-mod" style="background:#ef4444;width:4%"></span>
+            <span id="bar-crit" style="background:#ef4444;width:36%"></span>
+            <span id="bar-mod" style="background:#f59e0b;width:4%"></span>
           </div>
           <div class="dash-leg">
             <span id="leg-safe" class="tabular" style="color:#34d399;">Normal: 0</span>
-            <span id="leg-crit" class="tabular" style="color:#fbbf24;">High Turbidity: 0</span>
-            <span id="leg-mod" class="tabular" style="color:#f87171;">Low Water: 0</span>
+            <span id="leg-crit" class="tabular" style="color:#f87171;">High Turbidity: 0</span>
+            <span id="leg-mod" class="tabular" style="color:#fbbf24;">Low Water: 0</span>
           </div>
         </div>
 
@@ -177,6 +171,14 @@
             <button type="button" class="at-tool-pill lg-clear lg-press" id="at-btn-rep-home">Export Report</button>
             <button type="button" class="at-tool-pill lg-clear lg-press" data-open-popover="1">Glass / Offline</button>
           </div>
+          <div class="at-home-dist-head">
+            <span id="at-home-dist-heading">All 36 States &amp; UTs — 790 Districts Explorer</span>
+            <span>Tap State for District Map &rsaquo;</span>
+          </div>
+          <div class="at-home-dist-links">
+            <button type="button" class="at-dist-jump-pill lg-clear lg-press" data-jump-state-districts="Telangana">1. Telangana Districts <b class="tabular">33 &rsaquo;</b></button>
+            <button type="button" class="at-dist-jump-pill lg-clear lg-press" data-jump-state-districts="Andhra Pradesh">2. Andhra Pradesh Districts <b class="tabular">26 &rsaquo;</b></button>
+          </div>
         </div>
       </section>
 
@@ -189,8 +191,16 @@
           <div class="stat-card lg-panel"><span>Low Water</span><h2 id="lowCount" class="tabular" style="color:#f59e0b">-</h2></div>
         </div>
 
+        <div class="at-scope-strip" id="at-list-scope-bar" role="tablist" aria-label="Directory Scope">
+          <button type="button" class="at-scope-chip lg-clear lg-press active" data-list-scope="INDIA" role="tab" aria-selected="true">All India (36)</button>
+          <button type="button" class="at-scope-chip lg-clear lg-press" data-list-scope="Telangana" role="tab" aria-selected="false">Telangana (33)</button>
+          <button type="button" class="at-scope-chip lg-clear lg-press" data-list-scope="Andhra Pradesh" role="tab" aria-selected="false">Andhra Pradesh (26)</button>
+        </div>
+
+        <div class="at-list-scope-banner" id="at-list-scope-banner" style="display:none;"></div>
+
         <div class="search-bar">
-          <input id="searchBox" class="lg-input" type="text" placeholder="Search Indian state or UT..." aria-label="Search Indian state or UT" />
+          <input id="searchBox" class="lg-input" type="text" placeholder="Search 36 States &amp; UTs or 790 districts..." aria-label="Search 36 States &amp; UTs or 790 districts" />
           <div class="at-status-filter-wrap lg-input">
             <span id="at-status-label">All</span>
             <svg class="at-sel-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -213,15 +223,22 @@
         <div class="at-map-offline-fallback" aria-hidden="true"></div>
         <div id="map"></div>
 
-        <!-- Clear Liquid Glass Floating HUD (State Pill + Layers/Alerts/Settings + Zoom/Locate) -->
+        <!-- Clear Liquid Glass Floating HUD (State Pill + Scope Switch + Layers/Alerts/Settings + Zoom/Locate) -->
         <div class="at-map-hud-top">
-          <button type="button" id="at-map-district-pill" class="at-district-pill lg-clear lg-press" aria-label="Select State or UT">
-            <span class="at-status-dot" id="at-map-dot" style="color:var(--ios-mint);background:var(--ios-mint)"></span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.92;flex-shrink:0" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span class="at-pill-title" id="at-map-pill-name">Telangana</span>
-            <span class="at-pill-wqi tabular" id="at-map-pill-wqi">91.7</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.85;flex-shrink:0"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
+          <div class="at-map-hud-left">
+            <button type="button" id="at-map-district-pill" class="at-district-pill lg-clear lg-press" aria-label="Select State or District">
+              <span class="at-status-dot" id="at-map-dot" style="color:var(--ios-mint);background:var(--ios-mint)"></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.92;flex-shrink:0" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span class="at-pill-title" id="at-map-pill-name">Telangana</span>
+              <span class="at-pill-wqi tabular" id="at-map-pill-wqi">91.7</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.85;flex-shrink:0"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="at-map-scope-row" id="at-map-scope-bar" role="tablist" aria-label="Map Scope">
+              <button type="button" class="at-map-scope-chip lg-clear lg-press active" data-map-scope="INDIA" role="tab">India 36</button>
+              <button type="button" class="at-map-scope-chip lg-clear lg-press" data-map-scope="Telangana" role="tab">TS 33</button>
+              <button type="button" class="at-map-scope-chip lg-clear lg-press" data-map-scope="Andhra Pradesh" role="tab">AP 26</button>
+            </div>
+          </div>
 
           <div class="at-map-tools-col">
             <div class="at-map-tools-row">
@@ -246,7 +263,7 @@
                 <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
               <button type="button" id="at-map-recenter" class="lg-press" aria-label="Locate All India" title="Locate All 36 States &amp; UTs">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
+                <svg viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
               </button>
             </div>
           </div>
@@ -257,21 +274,20 @@
           <div class="at-sheet-handle-zone" id="at-sheet-drag-handle">
             <div class="at-grabber" aria-hidden="true"></div>
             <div class="at-sheet-header-row">
-              <div>
-                <div class="at-sheet-dist-title" id="sheet-dist-name">Telangana</div>
-                <div class="at-sheet-dist-sub" id="sheet-dist-sub">
-                  <span>Normal</span>
-                  <span>&bull;</span>
-                  <span class="tabular">Godavari-Krishna</span>
-                </div>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <button type="button" class="at-locate-mini lg-press" id="at-sheet-locate-btn" aria-label="Locate Selected State Pin" title="Zoom to State Pin">
+              <div class="at-sheet-dist-title" id="sheet-dist-name">Telangana</div>
+              <div class="at-sheet-header-actions">
+                <button type="button" class="at-locate-mini lg-press" id="at-sheet-districts-btn" style="display:none;" aria-label="Toggle State Districts View">33 Dist</button>
+                <button type="button" class="at-locate-mini lg-press" id="at-sheet-locate-btn" aria-label="Locate Selected Pin" title="Zoom to Pin">
                   <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                   <span>Locate</span>
                 </button>
                 <button type="button" class="at-sheet-detent-btn lg-press" id="at-sheet-cycle-btn" aria-label="Toggle Sheet Height">Expand</button>
               </div>
+            </div>
+            <div class="at-sheet-dist-sub" id="sheet-dist-sub">
+              <span>Normal</span>
+              <span>&bull;</span>
+              <span class="tabular">Godavari-Krishna</span>
             </div>
           </div>
 
@@ -392,7 +408,7 @@
 
         <div class="ios-card lg-panel">
           <div class="dash-sec-title">
-            <span>6-Month Water Trend</span>
+            <span id="sim-chart-title">6-Month Water Trend</span>
             <span class="tabular at-cyan-txt" style="font-size:11.5px;" id="sim-chart-badge">LSTM +1M / +6M</span>
           </div>
           <div class="at-horizon-pills" id="sim-horizon-segs" style="margin-bottom:12px;">

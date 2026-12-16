@@ -66,20 +66,18 @@ def run_training():
     master[master["year_month"] >= "2023-12"].to_csv(os.path.join(DATA_DIR_3Y, "india_master_3y.csv"), index=False)
     print(f"[PASS] Fused India 10Y dataset: {master.shape[0]} rows x {master.shape[1]} cols ({master['state'].nunique()} States/UTs, {master['year_month'].nunique()} months)")
 
-    # Preserve latest live GEE dataset timestamps & real-time sensor readings if already collected
+    # Load clean GEE dataset catalog metadata without reusing stale sensor readings
     prev_bundle_path = os.path.join(ML_DIR, "ml_predictions.json")
-    prev_live_map = {}
     prev_datasets = {}
     if os.path.exists(prev_bundle_path):
         try:
             pb = json.load(open(prev_bundle_path, encoding="utf-8"))
             prev_datasets = pb.get("datasets", {})
-            for item in (pb.get("states") or pb.get("districts") or []):
-                st_name = item.get("state") or item.get("district")
-                if st_name:
-                    prev_live_map[st_name] = item
         except Exception:
             pass
+    prev_datasets["inland_water_mask"] = "USDOS/LSIB_SIMPLE/2017 (-1.2km inland) + S2 MNDWI/NDWI water mask + JRC/GSW1_4"
+    prev_datasets["precipitation_live"] = "NASA/GPM_L3/IMERG_V07"
+    prev_datasets["soil_moisture_live"] = "NASA/SMAP/SPL4SMGP/008"
 
     FEATURES = [
         "month", "sin_m", "cos_m", "latitude", "longitude", "basin_code",
@@ -318,9 +316,15 @@ def run_training():
         rn_6m = blend("rain", "6m", 14, 0.0, 950.0, 1)
         rn_1y = blend("rain", "1y", 15, 0.0, 950.0, 1)
 
-        prev_st = prev_live_map.get(st, {})
-        wqi_now = round(float(prev_st.get("xgb_wqi", r["wqi_score"])), 1)
-        risk = "Safe" if wqi_now >= 70.0 else ("Moderate Risk" if wqi_now >= 55.0 else "High Risk")
+        wqi_now = round(float(r["wqi_score"]), 1)
+        gw_ext_now = float(r["gw_extraction_pct"])
+        res_now = float(r["res_storage_pct"])
+        if wqi_now < 55.0 or (gw_ext_now >= 100.0 and (wqi_now < 65.0 or res_now < 48.0)):
+            risk = "High Risk"
+        elif wqi_now < 72.0 or gw_ext_now >= 90.0:
+            risk = "Moderate Risk"
+        else:
+            risk = "Safe"
 
         item = {
             "state": st,
@@ -331,14 +335,16 @@ def run_training():
             "longitude": round(float(r["longitude"]), 4),
             "res_lat": round(float(r["res_lat"]), 4),
             "res_lng": round(float(r["res_lng"]), 4),
-            "last_satellite_sync": prev_st.get("last_satellite_sync", sync_ts),
-            "gee_s2_latest_utc": prev_st.get("gee_s2_latest_utc"),
-            "gee_gpm_latest_utc": prev_st.get("gee_gpm_latest_utc"),
-            "gee_gfs_latest_utc": prev_st.get("gee_gfs_latest_utc"),
-            "ndwi_mean": round(float(prev_st.get("ndwi_mean", r["ndwi_mean"])), 4),
-            "ndmi_proxy": round(float(prev_st.get("ndmi_proxy", r["ndmi_proxy"])), 4),
-            "turbidity_index": round(float(prev_st.get("turbidity_index", r["turbidity_index"])), 4),
-            "water_coverage_pct": round(float(prev_st.get("water_coverage_pct", r["water_coverage_pct"])), 4),
+            "last_satellite_sync": sync_ts,
+            "gee_s2_latest_utc": None,
+            "gee_gpm_latest_utc": None,
+            "gee_gfs_latest_utc": None,
+            "ndwi_mean": round(float(r["ndwi_mean"]), 4),
+            "ndmi_proxy": round(float(r["ndmi_proxy"]), 4),
+            "ndci_water": round(float(r.get("ndci_water", 0.0)), 4),
+            "turbidity_index": round(float(r["turbidity_index"]), 4),
+            "water_coverage_pct": round(float(r["water_coverage_pct"]), 4),
+            "jrc_max_pct": round(float(r.get("jrc_max_pct", 0.0)), 2),
             "pollution_idx": round(float(r["pollution_idx"]), 2),
             "wqi_score": wqi_now,
             "xgb_wqi": wqi_now,
@@ -375,7 +381,7 @@ def run_training():
             "rain_6m_cum_mm": round(float(r["rain_6m_cum_mm"]), 1),
             "rain_12m_cum_mm": round(float(r["rain_12m_cum_mm"]), 1),
             "spi_6m_proxy": round(float(r["spi_6m_proxy"]), 3),
-            "temp_c": round(float(prev_st.get("temp_c", r["temp_c"])), 1),
+            "temp_c": round(float(r["temp_c"]), 1),
             "evap_mm": round(float(r["evap_mm"]), 1),
             "rain_status": str(r["rain_status"]),
             "rain_pred_1m": rn_1m,
@@ -409,7 +415,7 @@ def run_training():
 
     bundle = {
         "model_version": "AquaTwin-India-10Y-MultiModal-v4",
-        "scope": "India (36 States & Union Territories)",
+        "scope": "India (All 36 States & Union Territories)",
         "years_covered": 10,
         "total_months": int(master["year_month"].nunique()),
         "total_rows_trained": int(master.shape[0]),

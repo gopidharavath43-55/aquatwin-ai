@@ -1,6 +1,6 @@
 /* ==========================================================================
    AquaTwin AI — Unified AI Recommendation Assistant, Quick Search & History
-   Zero Google links • Native Apple Maps Integration • 36-State India AI Advisor
+   Zero Google links • Native Apple Maps Integration • 36-State & UT India AI Advisor
    ========================================================================== */
 (function () {
   if (window.__AQUATWIN_ASSISTANT_LOADED__) return;
@@ -63,6 +63,10 @@
   }
 
   function getDistricts() {
+    if (window.atGetAllLocations) {
+      var allLocs = window.atGetAllLocations();
+      if (Array.isArray(allLocs) && allLocs.length) return allLocs;
+    }
     if (window.atGetLiveDistricts) {
       var live = window.atGetLiveDistricts();
       if (Array.isArray(live) && live.length) return live;
@@ -74,9 +78,19 @@
   function getRawMlRecord(distName) {
     var d = window.AQUATWIN_ML_DATA;
     var rows = d && (Array.isArray(d.states) ? d.states : (Array.isArray(d.districts) ? d.districts : null));
-    if (!rows) return null;
     var key = norm(distName);
-    return rows.find(function (x) { return norm(x.state || x.district) === key; }) || null;
+    if (rows) {
+      var hit = rows.find(function (x) { return norm(x.state || x.district) === key; });
+      if (hit) return hit;
+    }
+    var sd = window.AQUATWIN_STATE_DISTRICTS || (d && d.state_districts) || {};
+    var stKeys = Object.keys(sd);
+    for (var i = 0; i < stKeys.length; i++) {
+      var arr = sd[stKeys[i]] || [];
+      var hitD = arr.find(function (x) { return norm(x.district) === key; });
+      if (hitD) return hitD;
+    }
+    return null;
   }
 
   function getSyncStamp() {
@@ -92,7 +106,7 @@
   function getActiveDistrictName() {
     var sel = document.getElementById('simSelect') || document.querySelector('select');
     if (sel && sel.options && sel.selectedIndex >= 0) {
-      return (sel.options[sel.selectedIndex].text || sel.value || 'Telangana').trim();
+      return (sel.options[sel.selectedIndex].text || sel.value || 'Telangana').replace(/\s+\([^)]+\)$/, '').trim();
     }
     return 'Telangana';
   }
@@ -139,6 +153,11 @@
     if (!q || !list.length) return null;
     var shortMap = {
       ap: 'andhra pradesh', andhra: 'andhra pradesh',
+      an: 'andaman & nicobar', andaman: 'andaman & nicobar', nicobar: 'andaman & nicobar',
+      ld: 'lakshadweep', py: 'puducherry', pondicherry: 'puducherry',
+      gangtok: 'gangtok', mangan: 'mangan', namchi: 'namchi', gyalshing: 'gyalshing',
+      pakyong: 'pakyong', soreng: 'soreng', meluri: 'meluri',
+      karaikal: 'karaikal', mahe: 'mahe', yanam: 'yanam',
       arunachal: 'arunachal pradesh', tn: 'tamil nadu', tamilnadu: 'tamil nadu',
       up: 'uttar pradesh', uttarpradesh: 'uttar pradesh',
       mp: 'madhya pradesh', madhyapradesh: 'madhya pradesh',
@@ -146,21 +165,22 @@
       jk: 'jammu & kashmir', jammu: 'jammu & kashmir', kashmir: 'jammu & kashmir', jammukashmir: 'jammu & kashmir',
       dnh: 'dadra & nagar haveli & daman & diu', daman: 'dadra & nagar haveli & daman & diu', diu: 'dadra & nagar haveli & daman & diu',
       dadra: 'dadra & nagar haveli & daman & diu', dnhdd: 'dadra & nagar haveli & daman & diu',
-      andaman: 'andaman & nicobar', nicobar: 'andaman & nicobar',
-      newdelhi: 'delhi', nct: 'delhi', mh: 'maharashtra', ka: 'karnataka',
-      kl: 'kerala', rj: 'rajasthan', gj: 'gujarat', hr: 'haryana', pb: 'punjab',
-      hp: 'himachal pradesh', uk: 'uttarakhand', uttaranchal: 'uttarakhand',
-      orissa: 'odisha', pondicherry: 'puducherry', cg: 'chhattisgarh',
+      orissa: 'odisha', cg: 'chhattisgarh',
       jh: 'jharkhand', br: 'bihar', as: 'assam', ts: 'telangana', tg: 'telangana',
-      hyd: 'telangana', hyderabad: 'telangana', hyderbad: 'telangana', wgl: 'telangana', kmm: 'telangana',
+      hyd: 'hyderabad', hyderbad: 'hyderabad', wgl: 'warangal', kmm: 'khammam',
       nzb: 'nizamabad', krm: 'karimnagar', mbnr: 'mahabubnagar', nlg: 'nalgonda',
-      rr: 'ranga reddy', ranga: 'ranga reddy', hanamkonda: 'hanumakonda',
+      rr: 'rangareddy', ranga: 'rangareddy', hanamkonda: 'hanumakonda',
       komaram: 'kumuram bheem asifabad', asifabad: 'kumuram bheem asifabad',
       kothagudem: 'bhadradri kothagudem', bhadradri: 'bhadradri kothagudem',
       sircilla: 'rajanna sircilla', bhuvanagiri: 'yadadri bhuvanagiri',
       yadadri: 'yadadri bhuvanagiri', gadwal: 'jogulamba gadwal',
       bhupalpally: 'jayashankar bhupalpally', malkajgiri: 'medchal malkajgiri',
-      medchal: 'medchal malkajgiri', peddapalle: 'peddapalli', jangoan: 'jangaon'
+      medchal: 'medchal malkajgiri', peddapalle: 'peddapalli', jangoan: 'jangaon',
+      vizag: 'visakhapatnam', vsp: 'visakhapatnam', vijayawada: 'ntr', bza: 'ntr',
+      kadapa: 'ysr kadapa', nellore: 'sri potti sriramulu nellore',
+      anantapur: 'ananthapuramu', tirupathi: 'tirupati', konaseema: 'dr b r ambedkar konaseema',
+      rajahmundry: 'east godavari', bhimavaram: 'west godavari', ongole: 'prakasam',
+      puttaparthi: 'sri sathya sai', machilipatnam: 'krishna', rayachoti: 'annamayya'
     };
     var expanded = q;
     var toks = q.split(' ');
@@ -229,7 +249,7 @@
     var recText = '';
     if (window.atBuildRecommendations) {
       var recObj = window.atBuildRecommendations(distItem, null);
-      recText = '\n\n[AI RECOMMENDATIONS — 36-STATE INDIA ENGINE]\n' +
+      recText = '\n\n[AI RECOMMENDATIONS — 36-STATE & UT INDIA ENGINE]\n' +
         recObj.items.map(function (it) { return '• [' + it.priority + ' | ' + it.gain + '] ' + it.text; }).join('\n') +
         (recObj.benchmark ? '\n• ' + recObj.benchmark : '');
     }
@@ -240,7 +260,7 @@
       : '';
 
     return (
-      distItem.district + ' — Digital Twin (' + sync + ')\n\n' +
+      distItem.district + (distItem.parent_state ? ' (' + distItem.parent_state + ')' : '') + ' — Digital Twin (' + sync + ')\n\n' +
       liveBlock +
       '[SATELLITE & WATER QUALITY]\n' +
       '• Live WQI: ' + wqi.toFixed(1) + '/100 (' + risk + ')\n' +
@@ -268,8 +288,11 @@
       return (idx + 1) + '. ' + d.district + ' — WQI ' + num(d.xgb_wqi, 80).toFixed(1) + ' | Reservoir ' + num(d.res_pct, 60).toFixed(0) + '%';
     }).join('\n');
 
+    var stateOnly = window.atGetLiveDistricts ? window.atGetLiveDistricts() : list;
+    var sdMap = window.AQUATWIN_STATE_DISTRICTS || {};
+    var totalPackDists = Object.keys(sdMap).reduce(function (s, k) { return s + (Array.isArray(sdMap[k]) ? sdMap[k].length : 0); }, 0);
     return (
-      '36-State All-India AI Optimization & Best Results (' + list.length + ' States & UTs)\n' +
+      '36-State & UT All-India AI Optimization & Best Results (' + stateOnly.length + ' States & UTs + ' + totalPackDists + ' Districts)\n' +
       '• India Avg WQI: ' + opt.avgWqi.toFixed(1) + ' / 100\n\n' +
       '[TOP PRIORITY INTERVENTIONS]\n' + urgentLines + '\n\n' +
       '[TOP RESILIENT BENCHMARKS]\n' + bestLines + '\n\n' +
@@ -328,15 +351,16 @@
     }
 
     if (q.indexOf('india') !== -1 || q.indexOf('national') !== -1 || q.indexOf('states') !== -1 || q.indexOf('summary') !== -1 || q.indexOf('all') !== -1 || q.indexOf('best') !== -1) {
-      var avgWqi = (list.reduce(function (s, x) { return s + num(x.xgb_wqi, 70); }, 0) / list.length).toFixed(1);
-      var avgWc = (list.reduce(function (s, x) { return s + num(x.water, 1); }, 0) / list.length).toFixed(2);
-      var avgGw = (list.reduce(function (s, x) { return s + num(x.gw_depth, 8.2); }, 0) / list.length).toFixed(2);
-      var safeCnt = list.filter(function (x) { return num(x.xgb_wqi, 70) >= 70; }).length;
-      return 'India Live Summary (' + list.length + ' States & UTs)\n' +
+      var sList = window.atGetLiveDistricts ? window.atGetLiveDistricts() : list;
+      var avgWqi = (sList.reduce(function (s, x) { return s + num(x.xgb_wqi, 70); }, 0) / sList.length).toFixed(1);
+      var avgWc = (sList.reduce(function (s, x) { return s + num(x.water, 1); }, 0) / sList.length).toFixed(2);
+      var avgGw = (sList.reduce(function (s, x) { return s + num(x.gw_depth, 8.2); }, 0) / sList.length).toFixed(2);
+      var safeCnt = sList.filter(function (x) { return num(x.xgb_wqi, 70) >= 70; }).length;
+      return 'India Live Summary (' + sList.length + ' States & UTs)\n' +
         '• Satellite Sync: ' + getSyncStamp() + '\n' +
-        '• India Avg WQI: ' + avgWqi + '/100 (' + safeCnt + '/' + list.length + ' Safe)\n' +
+        '• India Avg WQI: ' + avgWqi + '/100 (' + safeCnt + '/' + sList.length + ' Safe)\n' +
         '• Avg Surface Water: ' + avgWc + '% | Avg GW Depth: ' + avgGw + ' mbgl\n\n' +
-        buildStateRecommendationsReport(list);
+        buildStateRecommendationsReport(sList);
     }
 
     if (q.indexOf('current') !== -1 || q.indexOf('selected') !== -1) {
@@ -474,7 +498,7 @@
             '<div style="display:flex;gap:6px"><button type="button" class="at-modal-close lg-press" id="at-askai-hist">History</button><button type="button" class="at-modal-close lg-press" id="at-askai-close">Done</button></div>' +
           '</div>' +
         '</div>' +
-        '<div class="at-ai-live"><span class="at-ai-dot"></span><span id="at-live-strip-txt">Loading All-India 36-state dataset...</span></div>' +
+        '<div class="at-ai-live"><span class="at-ai-dot"></span><span id="at-live-strip-txt">Loading All-India 36-state &amp; 790-district dataset...</span></div>' +
         '<div class="at-quick-jump" id="at-quick-jump"><span id="at-quick-jump-lbl">Jump to state</span><button type="button" class="at-modal-close lg-press" id="at-quick-jump-btn">Open on Apple Maps</button></div>' +
         '<div class="at-ai-chips-row" id="at-askai-chips">' +
           '<button type="button" class="at-ai-chip" data-q="Best AI recommendations">AI Recommendations</button>' +
@@ -486,7 +510,7 @@
           '<button type="button" class="at-ai-chip" data-q="India water summary">India Summary</button>' +
         '</div>' +
         '<div class="at-modal-body" id="at-askai-msgs">' +
-          '<div class="at-ai-msg ai">Ready! Ask for AI Recommendations across all 36 Indian States &amp; UTs, tap a quick chip, or enter any state or UT name for satellite, groundwater, reservoir, and 1M–1Y forecast insights.</div>' +
+          '<div class="at-ai-msg ai">Ready! Ask for AI Recommendations across all 36 Indian States &amp; UTs and 790 official districts, tap a quick chip, or enter any state or district name for live satellite, groundwater, reservoir, and 1M–1Y forecast insights.</div>' +
         '</div>' +
         '<div class="at-ai-bar">' +
           '<input type="text" class="at-ai-input" id="at-askai-input" placeholder="Ask AI recommendations, Maharashtra, Rajasthan, groundwater..." />' +
@@ -532,7 +556,7 @@
 
       var a = document.createElement('div');
       a.className = 'at-ai-msg ai';
-      a.textContent = 'Analyzing All-India 36-state telemetry...';
+      a.textContent = 'Analyzing All-India 36-state & district telemetry...';
       box.appendChild(a);
       box.scrollTop = box.scrollHeight;
 
@@ -593,7 +617,10 @@
     var list = getDistricts();
     var stxt = document.getElementById('at-live-strip-txt');
     if (stxt) {
-      stxt.textContent = list.length + ' States & UTs Live • AI Recommendations + 10Y (120M) ML';
+      var sOnly = window.atGetLiveDistricts ? window.atGetLiveDistricts() : [];
+      var distMap = window.AQUATWIN_STATE_DISTRICTS || {};
+      var dCnt = Object.keys(distMap).reduce(function (s, k) { return s + (Array.isArray(distMap[k]) ? distMap[k].length : 0); }, 0);
+      stxt.textContent = (sOnly.length || 36) + ' States & UTs + ' + (dCnt || list.length) + ' Districts • Live & Offline Telemetry • 10Y ML';
     }
     document.getElementById('at-askai-bg').classList.add('open');
     if (prefillQuery && typeof window.__atSendAiMsg === 'function') {
