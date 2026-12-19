@@ -10,6 +10,8 @@ import xgboost as xgb
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.preprocessing import StandardScaler
 
+from ml.gee_water_engine import compute_surface_water_ratio, score_real_water_quantity
+
 IST = timezone(timedelta(hours=5, minutes=30))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ML_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -95,7 +97,7 @@ def run_training():
     ]
 
     DOMAINS = [
-        ("wqi", "target_wqi", 15.0, 98.5, "WQI"),
+        ("wqi", "target_wqi", 12.0, 98.0, "Water Quantity"),
         ("gw", "target_gw", 1.2, 26.0, "GW (mbgl)"),
         ("res", "target_res", 2.0, 99.5, "Reservoir (%)"),
         ("rain", "target_rain", 0.0, 950.0, "Rainfall (mm)"),
@@ -252,7 +254,7 @@ def run_training():
     }, os.path.join(MODELS_DIR, "india_hybrid_lstm_gru_10y.pt"))
     print(
         f"[PASS] All-India 10Y Hybrid LSTM+GRU ({len(X_tr_t)} train seqs) -> "
-        f"+6M WQI R2: {dl_metrics['wqi_6m_r2']} | GW MAE: {dl_metrics['gw_6m_mae_m']}m | "
+        f"+6M Water Quantity R2: {dl_metrics['wqi_6m_r2']} | GW MAE: {dl_metrics['gw_6m_mae_m']}m | "
         f"Res MAE: {dl_metrics['res_6m_mae_pct']}% | Rain MAE: {dl_metrics['rain_6m_mae_mm']}mm"
     )
 
@@ -268,6 +270,7 @@ def run_training():
         annual_summary_map[st] = [
             {
                 "y": int(ar["year"]),
+                "qty": round(float(ar["wqi_score"]), 1),
                 "wqi": round(float(ar["wqi_score"]), 1),
                 "gw": round(float(ar["gw_depth_mbgl"]), 2),
                 "res": round(float(ar["res_storage_pct"]), 1),
@@ -295,11 +298,11 @@ def run_training():
             val = np.clip(0.65 * xp + 0.35 * dp, lo, hi)
             return round(float(val), digits)
 
-        wqi_1m = blend("wqi", "1m", 0, 15.0, 98.5, 1)
-        wqi_2m = blend("wqi", "2m", 1, 15.0, 98.5, 1)
-        wqi_6m = blend("wqi", "6m", 2, 15.0, 98.5, 1)
-        wqi_1y = blend("wqi", "1y", 3, 15.0, 98.5, 1)
-        wqi_3m = round(wqi_2m * 0.65 + wqi_6m * 0.35, 1)
+        qty_1m = blend("wqi", "1m", 0, 12.0, 98.0, 1)
+        qty_2m = blend("wqi", "2m", 1, 12.0, 98.0, 1)
+        qty_6m = blend("wqi", "6m", 2, 12.0, 98.0, 1)
+        qty_1y = blend("wqi", "1y", 3, 12.0, 98.0, 1)
+        qty_3m = round(qty_2m * 0.65 + qty_6m * 0.35, 1)
 
         gw_1m = blend("gw", "1m", 4, 1.2, 26.0, 2)
         gw_2m = blend("gw", "2m", 5, 1.2, 26.0, 2)
@@ -316,15 +319,26 @@ def run_training():
         rn_6m = blend("rain", "6m", 14, 0.0, 950.0, 1)
         rn_1y = blend("rain", "1y", 15, 0.0, 950.0, 1)
 
-        wqi_now = round(float(r["wqi_score"]), 1)
         gw_ext_now = float(r["gw_extraction_pct"])
+        gw_d_now = float(r["gw_depth_mbgl"])
         res_now = float(r["res_storage_pct"])
-        if wqi_now < 55.0 or (gw_ext_now >= 100.0 and (wqi_now < 65.0 or res_now < 48.0)):
-            risk = "High Risk"
-        elif wqi_now < 72.0 or gw_ext_now >= 90.0:
-            risk = "Moderate Risk"
-        else:
-            risk = "Safe"
+        wpct_now = float(r["water_coverage_pct"])
+        jrc_now = float(r.get("jrc_max_pct", 0.0))
+        ndwi_now = float(r["ndwi_mean"])
+        spi_now = float(r.get("spi_6m_proxy", 0.0))
+        dep_now = float(r.get("rain_departure_pct", 0.0))
+        surf_now = compute_surface_water_ratio(wpct_now, jrc_now, ndwi_now, res_now)
+        status, qty_now, risk, rec = score_real_water_quantity(
+            fill_pct=res_now,
+            water_pct=wpct_now,
+            jrc_max_pct=jrc_now,
+            ndwi_mean=ndwi_now,
+            gw_ext=gw_ext_now,
+            gw_depth=gw_d_now,
+            spi_6m=spi_now,
+            rain_dep=dep_now,
+        )
+        deficit_now = round(max(0.0, 100.0 - qty_now), 1)
 
         item = {
             "state": st,
@@ -339,21 +353,32 @@ def run_training():
             "gee_s2_latest_utc": None,
             "gee_gpm_latest_utc": None,
             "gee_gfs_latest_utc": None,
-            "ndwi_mean": round(float(r["ndwi_mean"]), 4),
+            "ndwi_mean": round(ndwi_now, 4),
             "ndmi_proxy": round(float(r["ndmi_proxy"]), 4),
             "ndci_water": round(float(r.get("ndci_water", 0.0)), 4),
             "turbidity_index": round(float(r["turbidity_index"]), 4),
-            "water_coverage_pct": round(float(r["water_coverage_pct"]), 4),
-            "jrc_max_pct": round(float(r.get("jrc_max_pct", 0.0)), 2),
+            "water_coverage_pct": round(wpct_now, 4),
+            "jrc_max_pct": round(jrc_now, 2),
+            "surface_water_pct": surf_now,
             "pollution_idx": round(float(r["pollution_idx"]), 2),
-            "wqi_score": wqi_now,
-            "xgb_wqi": wqi_now,
+            "status": status,
+            "water_quantity_idx": qty_now,
+            "qty_score": qty_now,
+            "water_deficit_pct": deficit_now,
+            "qty_1m": qty_1m,
+            "qty_2m": qty_2m,
+            "qty_3m": qty_3m,
+            "qty_6m": qty_6m,
+            "qty_1y": qty_1y,
+            "wqi_score": qty_now,
+            "xgb_wqi": qty_now,
             "risk_level": risk,
-            "lstm_1m_wqi": wqi_1m,
-            "lstm_2m_wqi": wqi_2m,
-            "lstm_3m_wqi": wqi_3m,
-            "lstm_6m_wqi": wqi_6m,
-            "lstm_1y_wqi": wqi_1y,
+            "ai_recommendation": rec,
+            "lstm_1m_wqi": qty_1m,
+            "lstm_2m_wqi": qty_2m,
+            "lstm_3m_wqi": qty_3m,
+            "lstm_6m_wqi": qty_6m,
+            "lstm_1y_wqi": qty_1y,
             "gw_depth_mbgl": round(float(r["gw_depth_mbgl"]), 2),
             "gw_extraction_pct": round(float(r["gw_extraction_pct"]), 1),
             "gw_recharge_mm": round(float(r["gw_recharge_mm"]), 2),
@@ -409,12 +434,16 @@ def run_training():
             "gw_extraction_pct": item["gw_extraction_pct"],
             "reservoir_name": item["reservoir_name"],
             "res_storage_pct": item["res_storage_pct"],
+            "water_quantity_idx": item["water_quantity_idx"],
+            "water_deficit_pct": item["water_deficit_pct"],
+            "surface_water_pct": item["surface_water_pct"],
+            "status": item["status"],
             "wqi_score": item["wqi_score"],
             "last_satellite_sync": item["last_satellite_sync"],
         })
 
     bundle = {
-        "model_version": "AquaTwin-India-10Y-MultiModal-v4",
+        "model_version": "AquaTwin-India-10Y-MultiModal-v5-WaterQuantity",
         "scope": "India (All 36 States & Union Territories)",
         "years_covered": 10,
         "total_months": int(master["year_month"].nunique()),
@@ -422,7 +451,7 @@ def run_training():
         "cohort_breakdown": "7Y historical (2016-12 to 2023-11, 84M) + 3Y recent (2023-12 to 2026-11, 36M) = 120M",
         "trained_window": f"{master['year_month'].min()} to {master['year_month'].max()} ({master['year_month'].nunique()} months / 10Y: 7+3)",
         "horizons": ["+1M", "+2M", "+6M", "+1Y"],
-        "domains": ["Surface Water", "Groundwater", "Reservoirs", "Rainfall"],
+        "domains": ["Water Quantity", "Groundwater", "Reservoirs", "Rainfall"],
         "rain_reservoir_6m_feature_share_pct": round(rain_res_share * 100.0, 1),
         "last_satellite_sync": sync_ts,
         "datasets": prev_datasets,

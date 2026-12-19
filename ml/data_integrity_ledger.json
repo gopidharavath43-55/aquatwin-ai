@@ -1,32 +1,32 @@
 {
   "schema": "aquatwin-hmac-sha256-v1",
-  "sealed_at_utc": "2026-12-19T18:27:27Z",
+  "sealed_at_utc": "2026-12-19T18:52:49Z",
   "file_count": 33,
-  "hmac_sha256": "b4510912703beebe240e30569d35bfa8f46e0206d989211b3ded95a6882d9fdc",
+  "hmac_sha256": "3cc0cd06663560bd41f93e215f52e3d06258ace35fbf81ccc50237b9bc7392ac",
   "files": {
     "backend/main.py": {
-      "sha256": "8a2cd091c1ccffd63a26167c26d3db3153a034f2a78281cac1123ece810c3efe",
-      "bytes": 18207
+      "sha256": "40de2a153f7295b814ce578e929ff4b3176af4fc86013eaec7a1d5e4e014c7c9",
+      "bytes": 21435
     },
     "backend/zero_trust_shield.py": {
       "sha256": "4b57785cd1494f4149c8c40d263910bcd729b0a33338fcaf7c71c3e6d5151d07",
       "bytes": 11184
     },
     "data/all_india_districts_live.csv": {
-      "sha256": "1ad1dd73a38c7009ba462e306fc76cabd471cce5d38a1c367d65b36aecdf39a5",
-      "bytes": 125106
+      "sha256": "ee2ee7fbf88aeac461e2d1677e3e5a1b8571910526eba38a077366edb5788ebb",
+      "bytes": 143157
     },
     "data/andhra_pradesh_districts_live.csv": {
-      "sha256": "61eaf2acdbf2f54dc50d88a9bf01e52d99b6763b2bbdd7f93c0ed067413be1a6",
-      "bytes": 4522
+      "sha256": "e4158af7b0d8ddab863d07ea1d78d252370d75ec9527aeaaf21efb9c8a75f86f",
+      "bytes": 5129
     },
     "data/india_water_data.csv": {
-      "sha256": "ba358efef4e50ece24b4805beac0f2d986cbf5c6732ad7740c6923a4c2310703",
-      "bytes": 5868
+      "sha256": "82a2d4f83c2f9ad210e1fe595610cadca44ed48a16de180b972a24f69167e8f2",
+      "bytes": 6692
     },
     "data/telangana_districts_live.csv": {
-      "sha256": "5f79caa02693d40e2d371972428d54ef47ebe714099278912106df8ba7aabedb",
-      "bytes": 5479
+      "sha256": "80ea3edb41101029e59689a7eca333693ebc83b051d5432e64d2b26246c8706a",
+      "bytes": 6210
     },
     "ml/all_india_districts_catalog.json": {
       "sha256": "0a9c6848f2e7324071b34fcc77004d5b0efe20d09c98f4b48cbb63aa20486e41",
@@ -77,16 +77,16 @@
       "bytes": 792
     },
     "ml/ml_predictions.json": {
-      "sha256": "f4fcdd2fbb22b5b28103e218b683f85b526c410d676ec3705f8d13ef3fee7e34",
-      "bytes": 3069438
+      "sha256": "dedf309db7fb8959911dc4b583558f83f4f0cd2003655b486b39a5e8f4700acb",
+      "bytes": 3663872
     },
     "ml/model_benchmark.json": {
       "sha256": "223cd11729227bf3dd52bab92f59c1ec4624e7aa7f63e0033161ca8598d9c763",
       "bytes": 465
     },
     "ml/state_districts.json": {
-      "sha256": "621495cc1a233fc8a6ec35cc498a477919ddc9ba021d0c694d1259797111fbea",
-      "bytes": 2825490
+      "sha256": "d0220309ba063668b80dad1db61c0b46552986be842389cce49cb94e5dfed6b2",
+      "bytes": 3373408
     },
     "ml/telangana_36m_timeseries.csv": {
       "sha256": "fc8448720a689a8a1b3cec0cac1abfe61575e0a503065d168280681d6bb326d1",
@@ -101,31 +101,31 @@
       "bytes": 188424
     },
     "mobile-app/data.js": {
-      "sha256": "5232e59115c1507ef7f8f602162f592e92c8ce22f6793f66e0e04fcbef285867",
-      "bytes": 69619
+      "sha256": "1bc4052aaedfb065069ffa9e1b12131a909cdb6ae4d22d7c19eec1c06046737a",
+      "bytes": 84683
     },
     "mobile-app/index.html": {
-      "sha256": "15a527293c77b5aa76d85ee255c54fc4d337d2476a8afb3bd6fb1dbc97af5519",
-      "bytes": 31993
+      "sha256": "9b1a24b03d23fe8bcf2945ba724777481aa0020c920b0076eff90424586a2551",
+      "bytes": 32019
     },
     "mobile-app/ml_data.js": {
-      "sha256": "d10e32da5b8d669d0634af39c33e005d5025026d79a59a3fbbf79b6f1ba5e4c5",
-      "bytes": 1822683
+      "sha256": "826274754844d655f4e8f77b293ff54b39a0c53c4437d34a8747a09425438b1b",
+      "bytes": 1995542
     },
     "mobile-app/www/data.js": {
-      "sha256": "5232e59115c1507ef7f8f602162f592e92c8ce22f6793f66e0e04fcbef285867",
-      "bytes": 69619
+      "sha256": "1bc4052aaedfb065069ffa9e1b12131a909cdb6ae4d22d7c19eec1c06046737a",
+      "bytes": 84683
     },
     "mobile-app/www/index.html": {
-      "sha256": "15a527293c77b5aa76d85ee255c54fc4d337d2476a8afb3bd6fb1dbc97af5519",
-      "bytes": 31993
+      "sha256": "9b1a24b03d23fe8bcf2945ba724777481aa0020c920b0076eff90424586a2551",
+      "bytes": 32019
     },
     "mobile-app/www/ml_data.js": {
-      "sha256": "d10e32da5b8d669d0634af39c33e005d5025026d79a59a3fbbf79b6f1ba5e4c5",
-      "bytes": 1822683
+      "sha256": "826274754844d655f4e8f77b293ff54b39a0c53c4437d34a8747a09425438b1b",
+      "bytes": 1995542
     },
     "mobile-app/www/sw.js": {
-      "sha256": "75ab0d05e0101efd26d91f124b42344d32013ad9349f8813272f3f0401048412",
+      "sha256": "551b547c7c2b979b04c80f872c9b36d28ad6c7883221c1ea5bf630d3a8dbfa26",
       "bytes": 4124
     },
     "mobile-app/www/vercel.json": {

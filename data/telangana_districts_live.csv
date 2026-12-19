@@ -1,34 +1,34 @@
-state,district,state_type,region,latitude,longitude,ndwi_mean,ndmi_proxy,turbidity_index,water_coverage_pct,rainfall_mm,temp_c,gw_depth_mbgl,gw_extraction_pct,reservoir_name,res_storage_pct,wqi_score,last_satellite_sync
-Telangana,Adilabad,District,South,19.5157,78.5739,0.3202,0.0732,0.7106,5.1789,0.0,16.2,9.84,43.5,Sathnala Reservoir,88.8,82.3,2026-12-16 14:21:17 IST
-Telangana,Bhadradri Kothagudem,District,South,17.7619,80.847,0.2287,0.2215,0.6864,13.9237,5.2,18.7,7.92,39.4,Kinnerasani & Taliperu,62.7,80.8,2026-12-16 14:21:17 IST
-Telangana,Hanumakonda,District,South,18.0079,79.5213,0.4265,0.0223,0.651,6.1853,0.7,17.9,10.39,50.1,Dharmasagar & Bhadrakali,73.2,83.2,2026-12-16 14:21:17 IST
-Telangana,Hyderabad,District,South,17.4169,78.4773,0.1877,-0.0076,0.7656,0.4246,3.5,18.1,14.58,104.2,Mir Alam Tank & Musi Core,23.6,37.4,2026-12-16 14:21:17 IST
-Telangana,Jagtial,District,South,18.8337,78.885,0.2677,0.1717,0.719,3.2409,0.1,17.5,8.16,51.1,Dharmapuri Godavari & SRSP,44.0,74.7,2026-12-16 14:21:17 IST
-Telangana,Jangaon,District,South,17.7913,79.2944,0.5771,-0.0119,0.6099,6.1675,1.9,18.0,11.49,63.5,Ghanpur & Salivagu Reservoir,49.9,84.7,2026-12-16 14:21:17 IST
-Telangana,Jayashankar Bhupalpally,District,South,18.5065,79.931,0.3906,0.2158,0.6843,6.1155,1.1,16.8,10.31,48.3,Kaleshwaram Medigadda,87.2,87.8,2026-12-16 14:21:17 IST
-Telangana,Jogulamba Gadwal,District,South,16.0666,77.7823,0.4515,0.0765,0.6316,22.9877,0.2,20.1,10.86,51.2,Priyadarshini Jurala,79.2,77.1,2026-12-16 14:21:17 IST
-Telangana,Kamareddy,District,South,18.3244,78.0626,0.5148,0.1543,0.6075,48.3849,0.7,17.1,14.82,55.2,Nizamsagar Reservoir,90.4,90.5,2026-12-16 14:21:17 IST
-Telangana,Karimnagar,District,South,18.3759,79.245,0.3264,0.0936,0.6925,28.7375,0.6,17.5,9.65,58.6,Lower Manair Dam (LMD),89.4,81.6,2026-12-16 14:21:17 IST
-Telangana,Khammam,District,South,17.2094,80.3654,0.3628,0.1466,0.63,9.0154,11.1,19.4,7.55,48.5,Wyra & Palair Reservoirs,82.8,79.0,2026-12-16 14:21:17 IST
-Telangana,Kumuram Bheem Asifabad,District,South,19.3591,79.4209,0.308,0.121,0.6775,15.0405,0.0,15.4,8.65,41.8,Komaram Bheem Ada Project,70.1,81.1,2026-12-16 14:21:17 IST
-Telangana,Mahabubabad,District,South,17.668,79.9834,0.4929,0.1135,0.5795,8.7926,3.6,18.5,10.19,59.0,Pakhal Lake & Bayyaram,53.8,87.1,2026-12-16 14:21:17 IST
-Telangana,Mahabubnagar,District,South,16.7533,77.9956,0.5367,-0.0509,0.6297,6.738,0.1,18.4,13.21,80.6,Koil Sagar Reservoir,58.1,75.7,2026-12-16 14:21:17 IST
-Telangana,Mancherial,District,South,18.999,79.518,0.295,0.1819,0.6992,33.9148,0.0,16.4,8.42,44.9,Sripada Yellampalli Barrage,87.3,83.1,2026-12-16 14:21:17 IST
-Telangana,Medak,District,South,17.9554,78.2569,0.4367,0.0257,0.6768,8.5968,0.7,17.2,12.57,74.5,Pocharam Reservoir,61.2,79.7,2026-12-16 14:21:17 IST
-Telangana,Medchal-Malkajgiri,District,South,17.5466,78.5613,0.4035,-0.0085,0.6556,2.6332,3.7,18.2,13.2,76.0,Shamirpet & Fox Sagar,48.3,57.3,2026-12-16 14:21:17 IST
-Telangana,Mulugu,District,South,18.2537,80.234,0.4621,0.165,0.5954,14.8637,1.5,17.9,7.86,38.1,Ramappa & Laknavaram,75.2,90.0,2026-12-16 14:21:17 IST
-Telangana,Nagarkurnool,District,South,16.3928,78.5981,0.3505,0.1083,0.6788,4.7532,0.7,18.0,11.77,45.0,Srisailam & Kalwakurthy,59.8,83.7,2026-12-16 14:21:17 IST
-Telangana,Nalgonda,District,South,16.8759,79.2008,0.2437,-0.0363,0.7086,31.9408,3.4,19.4,13.72,53.8,Nagarjuna Sagar Reservoir,90.4,85.5,2026-12-16 14:21:17 IST
-Telangana,Narayanpet,District,South,16.6407,77.5792,0.453,0.1014,0.6521,30.4759,0.0,19.5,11.72,44.3,Bhima-Krishna & Sangambanda,78.2,78.2,2026-12-16 14:21:17 IST
-Telangana,Nirmal,District,South,19.1112,78.3185,0.4563,0.2226,0.6904,49.4521,0.0,17.3,10.78,49.9,SRSP North & Kaddam,67.1,80.9,2026-12-16 14:21:17 IST
-Telangana,Nizamabad,District,South,18.696,78.2131,0.4439,0.19,0.6324,42.2374,0.2,17.3,10.77,55.5,Sriram Sagar Project (SRSP),86.2,86.3,2026-12-16 14:21:17 IST
-Telangana,Peddapalli,District,South,18.6248,79.4575,0.2938,0.1753,0.7016,32.1674,0.5,17.2,8.4,48.4,Yellampalli & Sundilla,85.8,83.1,2026-12-16 14:21:17 IST
-Telangana,Rajanna Sircilla,District,South,18.42,78.7654,0.4249,0.1502,0.6358,54.2581,0.2,17.1,11.56,71.5,Mid Manair & Upper Manair,94.8,88.6,2026-12-16 14:21:17 IST
-Telangana,Rangareddy,District,South,17.1316,78.4113,0.4479,0.0333,0.7036,15.3116,0.9,17.5,14.09,74.0,Himayat Sagar & Gandipet,83.5,78.9,2026-12-16 14:21:17 IST
-Telangana,Sangareddy,District,South,17.7859,77.8745,0.5665,0.063,0.6907,12.5685,2.3,17.1,13.16,53.0,Singur Reservoir,34.4,75.5,2026-12-16 14:21:17 IST
-Telangana,Siddipet,District,South,18.0114,78.8542,0.4257,0.0453,0.6804,23.5125,1.0,17.3,11.94,73.7,Mallanna Sagar & Ranganayaka,89.0,86.3,2026-12-16 14:21:17 IST
-Telangana,Suryapet,District,South,17.0841,79.758,0.3488,0.0236,0.6373,5.3808,4.0,19.0,11.25,58.9,Musi & Pulichintala Left,72.0,69.0,2026-12-16 14:21:17 IST
-Telangana,Vikarabad,District,South,17.251,77.7418,0.5149,0.0526,0.6262,4.6862,0.4,18.2,16.93,67.2,Kotepally Reservoir,78.2,67.5,2026-12-16 14:21:17 IST
-Telangana,Wanaparthy,District,South,16.2921,78.0352,0.5369,-0.0102,0.6054,4.419,0.1,19.9,11.38,48.6,Sarala Sagar Reservoir,80.8,85.3,2026-12-16 14:21:17 IST
-Telangana,Warangal,District,South,17.9217,79.7582,0.3841,0.0176,0.7362,1.4724,0.9,18.1,10.7,51.0,Pakhal & Narsampet Lakes,19.7,58.2,2026-12-16 14:21:17 IST
-Telangana,Yadadri Bhuvanagiri,District,South,17.4537,79.0016,0.5828,-0.0505,0.5434,2.0566,4.6,18.3,11.47,51.4,Baswapur & Gandhamalla,66.3,83.7,2026-12-16 14:21:17 IST
+state,district,state_type,region,latitude,longitude,ndwi_mean,ndmi_proxy,turbidity_index,water_coverage_pct,surface_water_pct,rainfall_mm,temp_c,gw_depth_mbgl,gw_extraction_pct,reservoir_name,res_storage_pct,water_quantity_idx,water_deficit_pct,status,wqi_score,last_satellite_sync
+Telangana,Adilabad,District,South,19.5157,78.5739,0.3205,0.0724,0.7097,5.1118,87.2,0.0,24.4,9.75,43.0,Sathnala Reservoir,87.2,81.4,18.6,Normal,81.4,2026-12-20 00:19 IST
+Telangana,Bhadradri Kothagudem,District,South,17.7619,80.847,0.2278,0.2211,0.6864,13.8407,62.8,5.2,24.9,8.07,40.5,Kinnerasani & Taliperu,62.8,69.0,31.0,Normal,69.0,2026-12-20 00:19 IST
+Telangana,Hanumakonda,District,South,18.0079,79.5213,0.4312,0.0219,0.6483,6.0005,70.5,0.7,25.1,10.29,49.6,Dharmasagar & Bhadrakali,70.5,69.5,30.5,Normal,69.5,2026-12-20 00:19 IST
+Telangana,Hyderabad,District,South,17.4169,78.4773,0.1977,-0.0073,0.7587,0.3779,19.8,3.5,24.1,14.51,103.9,Mir Alam Tank & Musi Core,19.7,26.6,73.4,Water Deficit,26.6,2026-12-20 00:19 IST
+Telangana,Jagtial,District,South,18.8337,78.885,0.2671,0.1712,0.7177,3.3335,45.8,0.1,25.4,8.27,51.9,Dharmapuri Godavari & SRSP,45.8,54.9,45.1,Low Water,54.9,2026-12-20 00:19 IST
+Telangana,Jangaon,District,South,17.7913,79.2944,0.5618,-0.0105,0.6127,6.1233,49.3,1.9,24.9,11.39,63.0,Ghanpur & Salivagu Reservoir,49.4,54.3,45.7,Low Water,54.3,2026-12-20 00:19 IST
+Telangana,Jayashankar Bhupalpally,District,South,18.5065,79.931,0.3845,0.2166,0.6896,6.203,88.5,1.1,25.2,10.41,49.1,Kaleshwaram Medigadda,88.5,81.3,18.7,Normal,81.3,2026-12-20 00:19 IST
+Telangana,Jogulamba Gadwal,District,South,16.0666,77.7823,0.4517,0.0744,0.6314,23.0893,79.3,0.2,26.1,10.89,51.5,Priyadarshini Jurala,79.3,72.8,27.2,Normal,72.8,2026-12-20 00:19 IST
+Telangana,Kamareddy,District,South,18.3244,78.0626,0.5141,0.1545,0.6076,48.1242,90.1,0.7,24.6,14.82,55.3,Nizamsagar Reservoir,90.0,78.5,21.5,Normal,78.5,2026-12-20 00:19 IST
+Telangana,Karimnagar,District,South,18.3759,79.245,0.3265,0.0934,0.692,28.7061,89.5,0.6,25.6,9.6,58.4,Lower Manair Dam (LMD),89.5,79.6,20.4,Normal,79.6,2026-12-20 00:19 IST
+Telangana,Khammam,District,South,17.2094,80.3654,0.361,0.1462,0.6297,9.0097,83.0,11.1,24.9,7.56,48.7,Wyra & Palair Reservoirs,83.0,76.7,23.3,Normal,76.7,2026-12-20 00:19 IST
+Telangana,Kumuram Bheem Asifabad,District,South,19.3591,79.4209,0.3069,0.1207,0.6779,14.9228,69.0,0.0,25.1,8.66,42.0,Komaram Bheem Ada Project,69.0,71.1,28.9,Normal,71.1,2026-12-20 00:19 IST
+Telangana,Mahabubabad,District,South,17.668,79.9834,0.4936,0.115,0.5792,8.8035,54.2,3.6,24.6,10.1,58.5,Pakhal Lake & Bayyaram,54.2,57.6,42.4,Low Water,57.6,2026-12-20 00:19 IST
+Telangana,Mahabubnagar,District,South,16.7533,77.9956,0.5413,-0.0513,0.628,6.7437,57.6,0.1,24.9,13.23,80.9,Koil Sagar Reservoir,57.6,54.0,46.0,Low Water,54.0,2026-12-20 00:19 IST
+Telangana,Mancherial,District,South,18.999,79.518,0.2947,0.1814,0.6989,33.5046,86.6,0.0,25.5,8.47,45.4,Sripada Yellampalli Barrage,86.6,81.5,18.5,Normal,81.5,2026-12-20 00:19 IST
+Telangana,Medak,District,South,17.9554,78.2569,0.4394,0.0246,0.676,8.5485,60.0,0.7,24.0,12.51,74.3,Pocharam Reservoir,60.0,58.2,41.8,Low Water,58.2,2026-12-20 00:19 IST
+Telangana,Medchal-Malkajgiri,District,South,17.5466,78.5613,0.4055,-0.0083,0.6608,2.4754,45.8,3.7,24.2,13.13,75.7,Shamirpet & Fox Sagar,45.8,48.0,52.0,Low Water,48.0,2026-12-20 00:19 IST
+Telangana,Mulugu,District,South,18.2537,80.234,0.4626,0.1646,0.5957,15.0083,76.9,1.5,24.8,7.86,38.2,Ramappa & Laknavaram,76.9,76.9,23.1,Normal,76.9,2026-12-20 00:19 IST
+Telangana,Nagarkurnool,District,South,16.3928,78.5981,0.3427,0.109,0.6824,4.8231,60.1,0.7,24.7,11.66,44.4,Srisailam & Kalwakurthy,60.0,61.1,38.9,Low Water,61.1,2026-12-20 00:19 IST
+Telangana,Nalgonda,District,South,16.8759,79.2008,0.2435,-0.0363,0.7085,31.9074,90.4,3.5,25.6,13.62,53.3,Nagarjuna Sagar Reservoir,90.4,77.7,22.3,Normal,77.7,2026-12-20 00:19 IST
+Telangana,Narayanpet,District,South,16.6407,77.5792,0.4506,0.1026,0.6529,30.1653,77.5,0.0,25.7,11.76,44.7,Bhima-Krishna & Sangambanda,77.5,73.2,26.8,Normal,73.2,2026-12-20 00:19 IST
+Telangana,Nirmal,District,South,19.1112,78.3185,0.456,0.2232,0.6905,49.5397,67.3,0.0,24.9,10.82,50.3,SRSP North & Kaddam,67.3,67.5,32.5,Normal,67.5,2026-12-20 00:19 IST
+Telangana,Nizamabad,District,South,18.696,78.2131,0.4445,0.1897,0.6321,42.1199,85.9,0.2,24.8,10.89,56.4,Sriram Sagar Project (SRSP),85.9,76.8,23.2,Normal,76.8,2026-12-20 00:19 IST
+Telangana,Peddapalli,District,South,18.6248,79.4575,0.2936,0.175,0.7012,31.7435,85.1,0.5,25.7,8.51,49.3,Yellampalli & Sundilla,85.1,79.4,20.6,Normal,79.4,2026-12-20 00:19 IST
+Telangana,Rajanna Sircilla,District,South,18.42,78.7654,0.4252,0.1509,0.6362,54.5699,95.2,0.2,24.9,11.62,72.0,Mid Manair & Upper Manair,95.1,79.7,20.3,Normal,79.7,2026-12-20 00:19 IST
+Telangana,Rangareddy,District,South,17.1316,78.4113,0.4471,0.0337,0.7045,15.2935,83.1,0.9,24.0,13.99,73.5,Himayat Sagar & Gandipet,83.1,70.0,30.0,Normal,70.0,2026-12-20 00:19 IST
+Telangana,Sangareddy,District,South,17.7859,77.8745,0.5697,0.063,0.6891,12.4554,34.0,2.3,23.8,13.14,53.0,Singur Reservoir,34.0,46.9,53.1,Water Deficit,46.9,2026-12-20 00:19 IST
+Telangana,Siddipet,District,South,18.0114,78.8542,0.4253,0.0453,0.6803,23.3642,88.8,1.0,24.4,11.86,73.3,Mallanna Sagar & Ranganayaka,88.8,75.6,24.4,Normal,75.6,2026-12-20 00:19 IST
+Telangana,Suryapet,District,South,17.0841,79.758,0.3501,0.0249,0.6348,5.5486,74.1,4.0,25.0,11.18,58.6,Musi & Pulichintala Left,74.1,68.0,32.0,Normal,68.0,2026-12-20 00:19 IST
+Telangana,Vikarabad,District,South,17.251,77.7418,0.509,0.0511,0.6261,4.6174,76.6,0.4,24.4,16.99,67.7,Kotepally Reservoir,76.5,66.7,33.3,Normal,66.7,2026-12-20 00:19 IST
+Telangana,Wanaparthy,District,South,16.2921,78.0352,0.5275,-0.0095,0.6064,4.4886,80.4,0.1,26.0,11.43,49.0,Sarala Sagar Reservoir,80.5,73.4,26.6,Normal,73.4,2026-12-20 00:19 IST
+Telangana,Warangal,District,South,17.9217,79.7582,0.3947,0.017,0.7322,1.4451,18.9,0.9,24.7,10.6,50.5,Pakhal & Narsampet Lakes,18.9,38.4,61.6,Water Deficit,38.4,2026-12-20 00:19 IST
+Telangana,Yadadri Bhuvanagiri,District,South,17.4537,79.0016,0.5828,-0.05,0.5424,2.0925,64.4,4.6,25.1,11.38,51.0,Baswapur & Gandhamalla,64.5,64.2,35.8,Normal,64.2,2026-12-20 00:19 IST

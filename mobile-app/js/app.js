@@ -7,18 +7,18 @@
 
   var HORIZONS = ['1m', '2m', '6m', '1y'];
   var HORIZON_TITLES = {
-    '1m': '1-Month Water Trend',
-    '2m': '2-Month Water Trend',
-    '6m': '6-Month Water Trend',
-    '1y': '1-Year Water Trend'
+    '1m': '1-Month Quantity Trend',
+    '2m': '2-Month Quantity Trend',
+    '6m': '6-Month Quantity Trend',
+    '1y': '1-Year Quantity Trend'
   };
   function distNoun(n) { return Number(n) === 1 ? 'District' : 'Districts'; }
-  var GEE_CACHE_KEY = 'aquatwin_live_gee_cache_v177';
+  var GEE_CACHE_KEY = 'aquatwin_live_gee_cache_v178_qty';
   var MAP_STYLES = ['satellite', 'explore', 'dark'];
-  var EXPECTED_FP = 'db31fb715b30fa29b03786e1b35ecc572986b8d0c30f629d5ecf8c8956afa4c8';
+  var EXPECTED_FP = '0391c5644494ecfe2c6be8a5d192e00fcb4b78cae7332a999cea141c6a2dd794';
   var GEE_LIVE_ENDPOINT = 'http://127.0.0.1:8000';
   var GEE_POLL_MS = 60000;
-  var BAKED_VERSION = window.AQUATWIN_VERSION || '1.171';
+  var BAKED_VERSION = window.AQUATWIN_VERSION || '1.172';
   var DB_NAME = 'AquaTwinVaultDB';
   var DB_VERSION = 1;
   var MERGED_STORAGE_KEY = 'aquatwin_merged_records_v1';
@@ -251,39 +251,59 @@
     return isFinite(n) ? n : fb;
   }
 
-  function getStatusFromData(turb, water, ndci, resPct, gwExt) {
-    if (isNaN(turb)) return 'Normal';
-    if (turb >= 1.02 || (!isNaN(ndci) && ndci >= 0.11)) return 'High Turbidity';
-    if ((!isNaN(resPct) ? resPct < 48.0 : (!isNaN(water) && water < 1.0)) || (gwExt != null && isFinite(Number(gwExt)) && Number(gwExt) >= 100.0)) return 'Low Water';
+  function computeSurfaceWaterRatio(water, jrcMaxPct, ndwi, fallback) {
+    var cw = isFinite(Number(water)) ? Number(water) : null;
+    var jm = isFinite(Number(jrcMaxPct)) ? Number(jrcMaxPct) : null;
+    if (cw != null && jm != null && jm >= 0.2) {
+      return Number(Math.max(2.0, Math.min(100.0, (cw / Math.max(0.35, jm)) * 100.0)).toFixed(1));
+    }
+    if (cw != null) {
+      var nd = isFinite(Number(ndwi)) ? Number(ndwi) : 0.0;
+      return Number(Math.max(2.0, Math.min(100.0, cw * 7.5 + (nd + 0.3) * 30.0)).toFixed(1));
+    }
+    return Number(Math.max(2.0, Math.min(100.0, isFinite(Number(fallback)) ? Number(fallback) : 60.0)).toFixed(1));
+  }
+
+  function getStatusFromData(turb, water, ndci, resPct, gwExt, qtyScore, surfPct) {
+    var rp = isFinite(Number(resPct)) ? Number(resPct) : 65.0;
+    var ge = (gwExt != null && isFinite(Number(gwExt))) ? Number(gwExt) : 48.0;
+    var wp = isFinite(Number(water)) ? Number(water) : 3.5;
+    var q = (qtyScore != null && isFinite(Number(qtyScore))) ? Number(qtyScore) : 70.0;
+    var sp = (surfPct != null && isFinite(Number(surfPct))) ? Number(surfPct) : rp;
+    if (ge >= 100.0 || rp < 35.0 || q < 48.0) return 'Water Deficit';
+    if (rp < 55.0 || sp < 50.0 || wp < 1.2 || q < 64.0 || ge >= 80.0) return 'Low Water';
     return 'Normal';
   }
 
-  function computeAI(turb, water, ndwi, ndci, resPct, pollIdx, gwExt) {
-    var t = isNaN(turb) ? 0.65 : turb;
-    var c = (ndci != null && isFinite(Number(ndci))) ? Number(ndci) : 0.0;
-    var fill = (resPct != null && isFinite(Number(resPct))) ? Number(resPct) : Math.min(98.5, Math.max(8.0, 45.0 + (isNaN(water) ? 5 : water * 2.0)));
-    var p = (pollIdx != null && isFinite(Number(pollIdx))) ? Number(pollIdx) : 40.0;
-    var g = (gwExt != null && isFinite(Number(gwExt))) ? Number(gwExt) : 48.0;
-    var raw = 90.0 - Math.max(0, (t - 0.56) * 46.0) - Math.max(0, (c - 0.01) * 95.0) + (Math.min(100.0, fill) - 65.0) * 0.16 - Math.max(0, (p - 35.0) * 0.22) - Math.max(0, (g - 75.0) * 0.24);
-    var wqi = Number(Math.max(18.0, Math.min(96.0, raw)).toFixed(1));
-    var risk = (wqi < 55 || (g >= 100.0 && (wqi < 65 || fill < 48.0))) ? 'High Risk' : ((wqi < 72 || g >= 90.0) ? 'Moderate Risk' : 'Low Risk');
-    return { wqi: wqi, risk: risk };
+  function computeAI(turb, water, ndwi, ndci, resPct, pollIdx, gwExt, jrcMaxPct, gwDepth, spi6m, rainDep) {
+    var rp = (resPct != null && isFinite(Number(resPct))) ? Math.max(2.0, Math.min(100.0, Number(resPct))) : 55.0;
+    var surf = computeSurfaceWaterRatio(water, jrcMaxPct, ndwi, rp);
+    var ge = (gwExt != null && isFinite(Number(gwExt))) ? Math.max(0.0, Number(gwExt)) : 48.0;
+    var gd = (gwDepth != null && isFinite(Number(gwDepth))) ? Math.max(0.5, Number(gwDepth)) : 8.0;
+    var gwAvail = Math.max(5.0, Math.min(100.0, 100.0 - Math.max(0.0, ge - 20.0) * 0.72 - Math.max(0.0, gd - 5.0) * 1.4));
+    var spi = (spi6m != null && isFinite(Number(spi6m))) ? Number(spi6m) : 0.0;
+    var dep = (rainDep != null && isFinite(Number(rainDep))) ? Math.max(-70.0, Math.min(70.0, Number(rainDep))) : 0.0;
+    var rnAvail = Math.max(8.0, Math.min(100.0, 62.0 + spi * 12.0 + dep * 0.14));
+    var raw = 0.35 * rp + 0.25 * surf + 0.25 * gwAvail + 0.15 * rnAvail;
+    var qty = Number(Math.max(12.0, Math.min(98.0, raw)).toFixed(1));
+    var risk = (qty < 48.0 || (ge >= 100.0 && rp < 55.0)) ? 'High Risk' : ((qty < 64.0 || ge >= 85.0) ? 'Moderate Risk' : 'Low Risk');
+    return { wqi: qty, qty: qty, surf_pct: surf, deficit: Number(Math.max(0.0, 100.0 - qty).toFixed(1)), risk: risk };
   }
 
   function statusClass(s) {
-    if (s === 'High Turbidity') return 'High';
+    if (s === 'Water Deficit' || s === 'High Turbidity') return 'High';
     if (s === 'Low Water') return 'Low';
     return 'Normal';
   }
 
   function statusColor(s) {
-    if (s === 'High Turbidity') return '#FF6961';
+    if (s === 'Water Deficit' || s === 'High Turbidity') return '#FF6961';
     if (s === 'Low Water') return '#FFD60A';
     return '#32D74B';
   }
 
   function markerColor(s) {
-    if (s === 'High Turbidity') return '#FF453A';
+    if (s === 'Water Deficit' || s === 'High Turbidity') return '#FF453A';
     if (s === 'Low Water') return '#FF9F0A';
     return '#30D158';
   }
@@ -411,12 +431,16 @@
     var resPct = ovRes != null ? ovRes : num(r.res_storage_pct != null ? r.res_storage_pct : r.reservoir_idx, 50.0);
     var rainMm = ovRain != null ? ovRain : num(r.rainfall_mm, 12.0);
     var pollIdx = ovPoll != null ? ovPoll : num(r.pollution_idx, 36.0);
+    var spiInit = num(r.spi_6m_proxy, 0.0);
+    var depInit = num(r.rain_departure_pct, -15.0);
 
-    var status = (!ov && r.status) ? String(r.status) : getStatusFromData(turb, water, ndciWater, resPct, gwExt);
-    var ai = computeAI(turb, water, ndwi, ndciWater, resPct, pollIdx, gwExt);
-    var ovWqi = pickOvNum(ov, ['wqi_score', 'xgb_wqi', 'wqi']);
-    var wqi = ov ? (ovWqi != null ? ovWqi : ai.wqi) : (r.wqi_score != null ? num(r.wqi_score, ai.wqi) : ai.wqi);
+    var ai = computeAI(turb, water, ndwi, ndciWater, resPct, pollIdx, gwExt, jrcMaxPct, gwDepth, spiInit, depInit);
+    var ovWqi = pickOvNum(ov, ['water_quantity_idx', 'qty_score', 'wqi_score', 'xgb_wqi', 'wqi']);
+    var wqi = ov ? (ovWqi != null ? ovWqi : ai.wqi) : (r.water_quantity_idx != null ? num(r.water_quantity_idx, ai.wqi) : (r.wqi_score != null ? num(r.wqi_score, ai.wqi) : ai.wqi));
     var xgbWqi = ov ? (ovWqi != null ? ovWqi : ai.wqi) : (r.xgb_wqi != null ? num(r.xgb_wqi, wqi) : wqi);
+    var surfPct = r.surface_water_pct != null ? num(r.surface_water_pct, ai.surf_pct) : ai.surf_pct;
+    var rawSt = (!ov && r.status && r.status !== 'High Turbidity') ? String(r.status) : null;
+    var status = rawSt || getStatusFromData(turb, water, ndciWater, resPct, gwExt, xgbWqi, surfPct);
 
     return {
       district: dName,
@@ -432,11 +456,13 @@
       water: Number(water.toFixed(4)),
       ndci_water: Number(ndciWater.toFixed(4)),
       jrc_max_pct: Number(jrcMaxPct.toFixed(2)),
+      surf_pct: Number(surfPct.toFixed(1)),
+      deficit_pct: Number(Math.max(0.0, 100.0 - xgbWqi).toFixed(1)),
       pollution_idx: pollIdx,
       status: status,
       wqi: Number(wqi.toFixed(1)),
       xgb_wqi: Number(xgbWqi.toFixed(1)),
-      risk: ov ? (wqi < 55 ? 'High Risk' : (wqi < 72 ? 'Moderate Risk' : 'Low Risk')) : (r.risk_level || ai.risk),
+      risk: ov ? (wqi < 48 ? 'High Risk' : (wqi < 64 ? 'Moderate Risk' : 'Low Risk')) : (r.risk_level || ai.risk),
       lstm_1m_wqi: num(r.lstm_1m_wqi, xgbWqi),
       lstm_2m_wqi: num(r.lstm_2m_wqi, xgbWqi),
       lstm_6m_wqi: num(r.lstm_6m_wqi, xgbWqi),
@@ -589,18 +615,19 @@
 
     var items = [];
 
-    // 1. Surface Water & Turbidity / Pollution Intervention
-    if (turb >= 1.15 || d.pollution_idx >= 48 || wqi < 65) {
+    // 1. Surface Water Spread & Storage Deficit Intervention
+    var curRes = simOverrides && simOverrides.res_pct != null ? simOverrides.res_pct : d.res_pct;
+    if (curRes < 55 || water < 1.5 || wqi < 64) {
       items.push({
         priority: 'Immediate',
-        gain: '+7.2 WQI',
-        text: 'Deploy multi-stage intake filtration & curb urban/industrial runoff (' + d.district + ' turbidity ' + turb.toFixed(2) + ', pollution idx ' + d.pollution_idx.toFixed(0) + ').'
+        gain: '+7.2 Qty',
+        text: 'Conserve surface water & check-dam retention (' + d.district + ' qty ' + wqi.toFixed(1) + '/100, surface ' + water.toFixed(2) + '%, reservoir ' + curRes.toFixed(0) + '%).'
       });
     } else {
       items.push({
         priority: 'Maintain',
-        gain: '+2.4 WQI',
-        text: 'Surface clarity optimal (turbidity ' + turb.toFixed(2) + ', NDWI ' + d.ndwi.toFixed(3) + '); sustain Sentinel-2 5-day monitoring.'
+        gain: '+2.4 Qty',
+        text: 'Surface volume healthy (coverage ' + water.toFixed(2) + '%, reservoir ' + curRes.toFixed(0) + '%, qty ' + wqi.toFixed(1) + '); sustain Sentinel-2 5-day monitoring.'
       });
     }
 
@@ -641,24 +668,24 @@
     } else if (wqiTrendH < -1.5 || d.rain_status === 'Deficit') {
       items.push({
         priority: hTag + ' Outlook',
-        gain: '+5.5 WQI',
-        text: hText.charAt(0).toUpperCase() + hText.slice(1) + ' forecast dips to ' + fWqi.toFixed(1) + ' WQI, GW ' + fGw.toFixed(2) + 'm, Rain ' + fRain.toFixed(0) + 'mm (SPI ' + d.spi_6m.toFixed(2) + '). Pre-stage ' + d.res_name + ' (' + d.res_pct.toFixed(0) + '%) buffer releases.'
+        gain: '+5.5 Qty',
+        text: hText.charAt(0).toUpperCase() + hText.slice(1) + ' quantity outlook dips to ' + fWqi.toFixed(1) + '/100, GW ' + fGw.toFixed(2) + 'm, Rain ' + fRain.toFixed(0) + 'mm (SPI ' + d.spi_6m.toFixed(2) + '). Pre-stage ' + d.res_name + ' (' + d.res_pct.toFixed(0) + '%) buffer releases.'
       });
     } else {
       items.push({
         priority: 'Basin Surplus (' + hTag + ')',
-        gain: fWqi.toFixed(1) + ' WQI',
-        text: d.res_name + ' holds ' + d.res_pct.toFixed(1) + '% storage (' + hText + ' outlook ' + fRes.toFixed(1) + '%, WQI ' + fWqi.toFixed(1) + ', GW ' + fGw.toFixed(2) + 'm); sustain balanced outflow and drought reserve.'
+        gain: fWqi.toFixed(1) + ' Qty',
+        text: d.res_name + ' holds ' + d.res_pct.toFixed(1) + '% storage (' + hText + ' outlook ' + fRes.toFixed(1) + '%, Qty ' + fWqi.toFixed(1) + ', GW ' + fGw.toFixed(2) + 'm); sustain balanced outflow and drought reserve.'
       });
     }
 
     var benchmarkText = bestPeer
-      ? ('Basin Benchmark (' + d.river_basin + '): ' + bestPeer.district + ' achieves ' + bestPeer.xgb_wqi.toFixed(1) + ' WQI (' + bestPeer.res_pct.toFixed(0) + '% reservoir, ' + bestPeer.gw_depth.toFixed(1) + 'm GW).')
+      ? ('Basin Benchmark (' + d.river_basin + '): ' + bestPeer.district + ' achieves ' + bestPeer.xgb_wqi.toFixed(1) + ' Qty (' + bestPeer.res_pct.toFixed(0) + '% reservoir, ' + bestPeer.gw_depth.toFixed(1) + 'm GW).')
       : '';
 
-    var optRain = (d.res_pct < 40 || d.rain_status === 'Deficit' || water < 1.0) ? 25 : 10;
-    var optTemp = (d.res_pct < 45 || d.gw_depth >= 11) ? -1.0 : -0.5;
-    var optPoll = (turb >= 1.15 || d.pollution_idx >= 48 || wqi < 65) ? -30 : -15;
+    var optRain = (d.res_pct < 55 || d.rain_status === 'Deficit' || water < 1.2) ? 25 : 10;
+    var optTemp = (d.res_pct < 55 || d.gw_depth >= 11) ? -1.0 : -0.5;
+    var optPoll = (d.gw_ext >= 80 || d.res_pct < 55 || wqi < 64) ? -30 : -15;
 
     return {
       items: items,
@@ -1290,21 +1317,21 @@
 
   function createStatePinIcon(d, isSel, zoomLevel) {
     var col = markerColor(d.status);
-    var tone = d.status === 'High Turbidity' ? 'high' : (d.status === 'Low Water' ? 'low' : 'normal');
+    var tone = (d.status === 'Water Deficit' || d.status === 'High Turbidity') ? 'high' : (d.status === 'Low Water' ? 'low' : 'normal');
     var z = Number(zoomLevel || 4);
     var code = stateShortCode(d.district);
     var fullThresh = activeMapScope === 'INDIA' ? 5.5 : 7.8;
     var farThresh = activeMapScope === 'INDIA' ? 5.2 : 7.3;
     var showFull = isSel || z >= fullThresh;
     var lblText = showFull ? d.district : code;
-    var wqiNum = Math.round(Number(d.xgb_wqi || d.wqi || 80));
+    var wqiNum = Math.round(Number(d.xgb_wqi || d.wqi || 75));
     var kind = statePinKind(d);
     var subLine = '';
     if (isSel) {
       var resLabel = d.reservoir_name || d.river_basin || 'Water Twin';
-      subLine = '<span class="at-pin-sub">' + window.atEscapeHtml(resLabel) + ' &bull; WQI ' + wqiNum + '</span>';
+      subLine = '<span class="at-pin-sub">' + window.atEscapeHtml(resLabel) + ' &bull; Qty ' + wqiNum + '</span>';
     } else if (z >= fullThresh) {
-      subLine = '<span class="at-pin-sub">WQI ' + wqiNum + '</span>';
+      subLine = '<span class="at-pin-sub">Qty ' + wqiNum + '</span>';
     }
 
     var isFar = !isSel && z < farThresh;
@@ -1350,7 +1377,7 @@
       m.setLatLng([d.lat, d.lng]);
       m.setIcon(createStatePinIcon(d, isSel, z));
       if (m.setTooltipContent) {
-        m.setTooltipContent(d.district + ' • WQI ' + d.xgb_wqi.toFixed(1) + ' (' + d.status + ')');
+        m.setTooltipContent(d.district + ' • Qty ' + d.xgb_wqi.toFixed(1) + ' (' + d.status + ')');
       }
       if (m.setZIndexOffset) m.setZIndexOffset(isSel ? 600 : 0);
     });
@@ -1405,7 +1432,7 @@
         riseOnHover: true,
         zIndexOffset: isSel ? 600 : 0
       }).addTo(map);
-      m.bindTooltip(d.district + ' • WQI ' + d.xgb_wqi.toFixed(1) + ' (' + d.status + ')', { direction: 'top', offset: [0, -52] });
+      m.bindTooltip(d.district + ' • Qty ' + d.xgb_wqi.toFixed(1) + ' (' + d.status + ')', { direction: 'top', offset: [0, -52] });
       m.on('click', function () {
         triggerHaptic('LIGHT');
         selectDistrict(d, { fly: true, expandSheet: true });
@@ -1827,7 +1854,7 @@
     var gwEl = document.getElementById('sheet-gw');
     var resEl = document.getElementById('sheet-res');
     if (wqiEl) { wqiEl.textContent = d.xgb_wqi.toFixed(1); wqiEl.style.color = col; }
-    if (turbEl) turbEl.textContent = d.turb.toFixed(2);
+    if (turbEl) turbEl.textContent = (d.surf_pct != null ? d.surf_pct.toFixed(0) : d.water.toFixed(1)) + '%';
     if (gwEl) gwEl.textContent = d.gw_depth.toFixed(1) + 'm';
     if (resEl) resEl.textContent = d.res_pct.toFixed(0) + '%';
 
@@ -1838,7 +1865,7 @@
 
     var cTitle = document.getElementById('sheet-chart-title');
     var cVal = document.getElementById('sheet-chart-val');
-    if (cTitle) cTitle.textContent = 'ML Forecast Trajectory (' + hLabel + ')';
+    if (cTitle) cTitle.textContent = 'ML Quantity Trajectory (' + hLabel + ')';
     if (cVal) cVal.textContent = wqiMap[activeHorizon].toFixed(1) + ' / 100';
 
     var hIdx = HORIZONS.indexOf(activeHorizon) + 1;
@@ -1848,7 +1875,7 @@
     var mmGrid = document.getElementById('sheet-mm-grid');
     if (mmGrid) {
       mmGrid.innerHTML =
-        '<div class="at-mm-box"><div class="at-mm-k">Surface WQI (' + hLabel + ')</div><div class="at-mm-v tabular">' + wqiMap[activeHorizon].toFixed(1) + ' / 100</div><div class="at-mm-d tabular">Now: ' + d.xgb_wqi.toFixed(1) + '</div></div>' +
+        '<div class="at-mm-box"><div class="at-mm-k">Surface Qty (' + hLabel + ')</div><div class="at-mm-v tabular">' + wqiMap[activeHorizon].toFixed(1) + ' / 100</div><div class="at-mm-d tabular">Now: ' + d.xgb_wqi.toFixed(1) + '</div></div>' +
         '<div class="at-mm-box"><div class="at-mm-k">Groundwater (' + hLabel + ')</div><div class="at-mm-v tabular">' + gwMap[activeHorizon].toFixed(2) + ' m</div><div class="at-mm-d">' + window.atEscapeHtml(d.gw_status) + '</div></div>' +
         '<div class="at-mm-box"><div class="at-mm-k">Reservoir (' + hLabel + ')</div><div class="at-mm-v tabular">' + resMap[activeHorizon].toFixed(1) + '%</div><div class="at-mm-d tabular">Now: ' + d.res_pct.toFixed(1) + '%</div></div>' +
         '<div class="at-mm-box"><div class="at-mm-k">Rainfall (' + hLabel + ')</div><div class="at-mm-v tabular">' + rainMap[activeHorizon].toFixed(1) + ' mm</div><div class="at-mm-d tabular">SPI: ' + d.spi_6m.toFixed(2) + '</div></div>';
@@ -1859,7 +1886,7 @@
       mmTbl.innerHTML =
         '<thead><tr><th>Metric</th><th>Now</th><th>+1M</th><th>+2M</th><th>+6M</th><th>+1Y</th></tr></thead>' +
         '<tbody class="tabular">' +
-          '<tr><td>Water WQI</td><td>' + d.xgb_wqi.toFixed(1) + '</td><td>' + d.lstm_1m_wqi.toFixed(1) + '</td><td>' + d.lstm_2m_wqi.toFixed(1) + '</td><td>' + d.lstm_6m_wqi.toFixed(1) + '</td><td>' + d.lstm_1y_wqi.toFixed(1) + '</td></tr>' +
+          '<tr><td>Water Qty</td><td>' + d.xgb_wqi.toFixed(1) + '</td><td>' + d.lstm_1m_wqi.toFixed(1) + '</td><td>' + d.lstm_2m_wqi.toFixed(1) + '</td><td>' + d.lstm_6m_wqi.toFixed(1) + '</td><td>' + d.lstm_1y_wqi.toFixed(1) + '</td></tr>' +
           '<tr><td>GW (mbgl)</td><td>' + d.gw_depth.toFixed(2) + '</td><td>' + d.gw_1m.toFixed(2) + '</td><td>' + d.gw_2m.toFixed(2) + '</td><td>' + d.gw_6m.toFixed(2) + '</td><td>' + d.gw_1y.toFixed(2) + '</td></tr>' +
           '<tr><td>Reservoir</td><td>' + d.res_pct.toFixed(1) + '%</td><td>' + d.res_1m.toFixed(1) + '%</td><td>' + d.res_2m.toFixed(1) + '%</td><td>' + d.res_6m.toFixed(1) + '%</td><td>' + d.res_1y.toFixed(1) + '%</td></tr>' +
           '<tr><td>Rainfall</td><td>' + d.rain.toFixed(1) + '</td><td>' + d.rain_1m.toFixed(1) + '</td><td>' + d.rain_2m.toFixed(1) + '</td><td>' + d.rain_6m.toFixed(1) + '</td><td>' + d.rain_1y.toFixed(1) + '</td></tr>' +
@@ -2187,7 +2214,7 @@
     var safe = 0, mod = 0, high = 0, sumWqi = 0;
     districts.forEach(function (d) {
       sumWqi += d.xgb_wqi;
-      if (d.status === 'High Turbidity') high++;
+      if (d.status === 'Water Deficit' || d.status === 'High Turbidity') high++;
       else if (d.status === 'Low Water') mod++;
       else safe++;
     });
@@ -2236,7 +2263,7 @@
     document.getElementById('bar-mod').style.width = (mod / total * 100).toFixed(1) + '%';
     document.getElementById('bar-crit').style.width = (high / total * 100).toFixed(1) + '%';
     document.getElementById('leg-safe').textContent = 'Normal: ' + safe + ' (' + Math.round(safe / total * 100) + '%)';
-    document.getElementById('leg-crit').textContent = 'High Turbidity: ' + high + ' (' + Math.round(high / total * 100) + '%)';
+    document.getElementById('leg-crit').textContent = 'Water Deficit: ' + high + ' (' + Math.round(high / total * 100) + '%)';
     document.getElementById('leg-mod').textContent = 'Low Water: ' + mod + ' (' + Math.round(mod / total * 100) + '%)';
 
     // Render 36-State & UT India Optimization Insights
@@ -2247,8 +2274,8 @@
       var bestNames = opt.bestResilient.map(function (x) { return x.district + ' (' + x.xgb_wqi.toFixed(1) + ')'; }).join(', ');
       optBox.innerHTML =
         '<div class="ai-rec-item">' +
-          '<p>Top intervention targets: <b>' + window.atEscapeHtml(urgentNames) + '</b>. Focus on turbidity filtration, groundwater recharge, and reservoir balancing.</p>' +
-          '<span class="ai-rec-badge tabular">Avg ' + opt.avgWqi.toFixed(1) + ' WQI</span>' +
+          '<p>Top quantity targets: <b>' + window.atEscapeHtml(urgentNames) + '</b>. Focus on reservoir storage retention, groundwater recharge, and extraction caps.</p>' +
+          '<span class="ai-rec-badge tabular">Avg ' + opt.avgWqi.toFixed(1) + ' Qty</span>' +
         '</div>' +
         '<div style="font-size:11px;color:var(--label-secondary);">Top Basin Benchmarks: ' + window.atEscapeHtml(bestNames) + '</div>';
     }
@@ -2257,13 +2284,13 @@
     if (wb) {
       var sorted = districts.slice().sort(function (a, b) { return a.xgb_wqi - b.xgb_wqi; });
       var topWatch = sorted.slice(0, 3);
-      var watchSig = topWatch.map(function (d) { return d.district + ':' + d.xgb_wqi.toFixed(1) + ':' + d.turb.toFixed(2); }).join('|');
+      var watchSig = topWatch.map(function (d) { return d.district + ':' + d.xgb_wqi.toFixed(1) + ':' + d.res_pct.toFixed(1); }).join('|');
       if (wb._atWatchSig !== watchSig) {
         wb._atWatchSig = watchSig;
         wb.innerHTML = topWatch.map(function (d) {
           return '<div class="dash-item lg-press" data-watch-dist="' + window.atEscapeHtml(d.district) + '">' +
             '<div class="dash-item-info"><b>' + window.atEscapeHtml(d.district) + '</b>' +
-            '<small class="tabular">WQI ' + d.xgb_wqi.toFixed(1) + ' &bull; Turbidity ' + d.turb.toFixed(2) + ' &bull; Water ' + d.water.toFixed(1) + '%</small></div>' +
+            '<small class="tabular">Qty ' + d.xgb_wqi.toFixed(1) + ' &bull; Deficit ' + (100 - d.xgb_wqi).toFixed(1) + '% &bull; Surface ' + d.water.toFixed(1) + '%</small></div>' +
             '<span class="dash-badge">' + window.atEscapeHtml(d.status) + '</span>' +
           '</div>';
         }).join('');
@@ -2380,7 +2407,7 @@
     var lEl = document.getElementById('lowCount');
     if (avgEl) avgEl.textContent = avg;
     if (nEl) nEl.textContent = src.filter(function (d) { return d.status === 'Normal'; }).length;
-    if (hEl) hEl.textContent = src.filter(function (d) { return d.status === 'High Turbidity'; }).length;
+    if (hEl) hEl.textContent = src.filter(function (d) { return d.status === 'Water Deficit' || d.status === 'High Turbidity'; }).length;
     if (lEl) lEl.textContent = src.filter(function (d) { return d.status === 'Low Water'; }).length;
   }
 
@@ -2498,14 +2525,14 @@
     if (box._atListSig === sig) return;
     box._atListSig = sig;
     box.innerHTML = filtered.map(function (d) {
-      var stCls = d.status === 'High Turbidity' ? 'high' : (d.status === 'Low Water' ? 'low' : 'safe');
+      var stCls = (d.status === 'Water Deficit' || d.status === 'High Turbidity') ? 'high' : (d.status === 'Low Water' ? 'low' : 'safe');
       var selCls = (selected && d.district === selected.district && (!selected.parent_state || selected.parent_state === d.parent_state)) ? ' selected' : '';
       var hasPack = !d.parent_state && stateDistrictPacks[d.district];
       var itemScope = d.parent_state || 'INDIA';
       var titleLabel = d.parent_state ? (d.district + ' (' + stateShortCode(d.parent_state) + ')') : d.district;
       var subMeta = d.parent_state
-        ? ('WQI: <b>' + d.xgb_wqi.toFixed(1) + '</b> &bull; Turb: ' + d.turb.toFixed(3) + ' &bull; ' + window.atEscapeHtml(d.res_name))
-        : ('WQI: <b>' + d.xgb_wqi.toFixed(1) + '</b> &bull; Turb: ' + d.turb.toFixed(4) + ' &bull; Water: ' + d.water.toFixed(4) + '%');
+        ? ('Qty: <b>' + d.xgb_wqi.toFixed(1) + '</b> &bull; Res: ' + d.res_pct.toFixed(0) + '% &bull; ' + window.atEscapeHtml(d.res_name))
+        : ('Qty: <b>' + d.xgb_wqi.toFixed(1) + '</b> &bull; Res: ' + d.res_pct.toFixed(0) + '% &bull; Surface: ' + d.water.toFixed(2) + '%');
       return '<div class="item lg-press' + selCls + '" data-list-dist="' + window.atEscapeHtml(d.district) + '" data-list-scope-item="' + window.atEscapeHtml(itemScope) + '">' +
         '<div>' +
           '<div class="d-name">' + window.atEscapeHtml(titleLabel) +
@@ -2560,28 +2587,32 @@
     document.getElementById('tempVal').textContent = (temp > 0 ? '+' : '') + temp + '°C';
     document.getElementById('pollVal').textContent = (poll > 0 ? '+' : '') + poll + '%';
 
-    var waterFactor = 1.0 + (rain * 0.009) - (temp * 0.045);
+    var waterFactor = 1.0 + (rain * 0.009) - (temp * 0.045) - (poll * 0.003);
     var simWater = Number(Math.max(0.1, selected.water * waterFactor).toFixed(2));
-    var simResPct = Number(Math.max(8.0, Math.min(98.5, selected.res_pct * (1.0 + rain * 0.006 - temp * 0.025))).toFixed(1));
-    var simTurb = Number(Math.max(0.35, selected.turb + Math.max(0, rain) * 0.0014 + poll * 0.0032 + Math.max(0, temp) * 0.012).toFixed(3));
+    var simResPct = Number(Math.max(5.0, Math.min(99.5, selected.res_pct * (1.0 + rain * 0.006 - temp * 0.025 - poll * 0.004))).toFixed(1));
+    var simGwExt = Number(Math.max(5.0, Math.min(175.0, selected.gw_ext * (1.0 + poll / 100.0) - rain * 0.25 + Math.max(0, temp) * 1.4)).toFixed(1));
+    var simGwDepth = Number(Math.max(1.2, Math.min(26.0, selected.gw_depth + (simGwExt - selected.gw_ext) * 0.055 - rain * 0.025 + temp * 0.14)).toFixed(2));
+    var simTurb = Number(Math.max(0.35, selected.turb + Math.max(0, rain) * 0.0012).toFixed(3));
     var simPoll = Number(Math.max(10.0, Math.min(95.0, (selected.pollution_idx || 36.0) * (1.0 + poll / 100.0))).toFixed(1));
     var simNdwi = Number(Math.max(-1, Math.min(1, selected.ndwi + (simWater - selected.water) * 0.04)).toFixed(4));
-    var ai = computeAI(simTurb, simWater, simNdwi, selected.ndci_water, simResPct, simPoll, selected.gw_ext);
+    var simSpi = Number(Math.max(-3.0, Math.min(3.0, (selected.spi_6m || 0.0) + rain * 0.03 - temp * 0.12)).toFixed(2));
+    var simDep = Number(Math.max(-95.0, Math.min(150.0, (selected.rain_dep || 0.0) + rain)).toFixed(1));
+    var ai = computeAI(simTurb, simWater, simNdwi, selected.ndci_water, simResPct, simPoll, simGwExt, selected.jrc_max_pct, simGwDepth, simSpi, simDep);
 
     document.getElementById('simWqi').textContent = ai.wqi.toFixed(1) + ' / 100';
     var riskEl = document.getElementById('simRisk');
-    riskEl.textContent = ai.risk === 'Low Risk' ? 'Safe' : (ai.risk === 'Moderate Risk' ? 'Medium' : 'High Turbidity');
+    riskEl.textContent = ai.risk === 'Low Risk' ? 'Sufficient' : (ai.risk === 'Moderate Risk' ? 'Low Water' : 'Water Deficit');
     riskEl.style.color = ai.risk === 'High Risk' ? 'var(--ios-coral)' : (ai.risk === 'Moderate Risk' ? 'var(--ios-amber)' : 'var(--ios-mint)');
-    document.getElementById('simTurb').textContent = simTurb.toFixed(3);
+    document.getElementById('simTurb').textContent = (100.0 - ai.wqi).toFixed(1) + '%';
     document.getElementById('simWater').textContent = simWater.toFixed(2) + '%';
 
-    return { simTurb: simTurb, simWater: simWater, ai: ai };
+    return { simTurb: simTurb, simWater: simWater, simResPct: simResPct, ai: ai };
   }
 
   function applySimHeavy(state) {
     if (!state || !selected) return;
     updateSimChartTitle();
-    renderRecommendationNodes('simAction', selected, { turb: state.simTurb, water: state.simWater, wqi: state.ai.wqi });
+    renderRecommendationNodes('simAction', selected, { turb: state.simTurb, water: state.simWater, res_pct: state.simResPct, wqi: state.ai.wqi });
     var deltaShift = state.ai.wqi - selected.wqi;
     var pts = [
       state.ai.wqi,
@@ -2624,7 +2655,7 @@
       mlEl.innerHTML =
         '<div class="at-ml-top"><span>XGBoost + LSTM Engine (' + window.atEscapeHtml(d.district) + ')</span><span class="at-ml-pill tabular">R2 ' + gwR2 + ' / ' + wqiR2 + '</span></div>' +
         '<div class="at-ml-grid">' +
-          '<div class="at-ml-cell"><span>Current Water Score</span><b class="tabular">' + d.xgb_wqi.toFixed(1) + '</b></div>' +
+          '<div class="at-ml-cell"><span>Current Water Qty</span><b class="tabular">' + d.xgb_wqi.toFixed(1) + '</b></div>' +
           '<div class="at-ml-cell"><span>LSTM +1M</span><b class="tabular">' + d.lstm_1m_wqi.toFixed(1) + '</b></div>' +
           '<div class="at-ml-cell"><span>LSTM +6M</span><b class="tabular">' + d.lstm_6m_wqi.toFixed(1) + '</b></div>' +
         '</div>';
@@ -2657,7 +2688,7 @@
               d.annual_10y.map(function (yr) {
                 return '<div style="flex:0 0 auto;min-width:74px;padding:6px 8px;border-radius:12px;background:rgba(8,22,34,0.62);border:1px solid rgba(255,255,255,0.14);font-size:10px;" class="tabular">' +
                   '<div style="font-weight:800;color:#fff;">' + yr.y + '</div>' +
-                  '<div style="color:#38bdf8;">WQI ' + Number(yr.wqi).toFixed(1) + '</div>' +
+                  '<div style="color:#38bdf8;">Qty ' + Number(yr.qty != null ? yr.qty : yr.wqi).toFixed(1) + '</div>' +
                   '<div style="color:var(--label-secondary);">GW ' + Number(yr.gw).toFixed(1) + 'm</div>' +
                   '<div style="color:var(--label-secondary);">' + Math.round(yr.rain) + 'mm</div>' +
                 '</div>';
@@ -2670,7 +2701,7 @@
         '<div class="at-mm-head">' +
           '<div>' +
             '<div class="at-mm-title">10-Year AI Forecast — ' + window.atEscapeHtml(d.district) + '</div>' +
-            '<div class="at-mm-sub">XGBoost + Hybrid LSTM-GRU (120M: 7+3Y) &bull; Water &bull; GW &bull; Reservoirs &bull; Rainfall</div>' +
+            '<div class="at-mm-sub">XGBoost + Hybrid LSTM-GRU (120M: 7+3Y) &bull; Quantity &bull; GW &bull; Reservoirs &bull; Rainfall</div>' +
           '</div>' +
           '<span class="at-mm-badge"><span class="dash-dot" style="width:6px;height:6px;display:inline-block;"></span> 10Y Trained</span>' +
         '</div>' +
@@ -2681,14 +2712,14 @@
           }).join('') +
         '</div>' +
         '<div class="at-mm-grid">' +
-          '<div class="at-mm-box"><div class="at-mm-k">Surface Water WQI (' + hLabel + ')</div><div class="at-mm-v tabular">' + wqiMap[activeHorizon].toFixed(1) + ' / 100</div><div class="at-mm-d tabular">Now: ' + d.xgb_wqi.toFixed(1) + ' (' + (Number(wqiDelta) >= 0 ? '+' : '') + wqiDelta + ')</div></div>' +
+          '<div class="at-mm-box"><div class="at-mm-k">Surface Water Qty (' + hLabel + ')</div><div class="at-mm-v tabular">' + wqiMap[activeHorizon].toFixed(1) + ' / 100</div><div class="at-mm-d tabular">Now: ' + d.xgb_wqi.toFixed(1) + ' (' + (Number(wqiDelta) >= 0 ? '+' : '') + wqiDelta + ')</div></div>' +
           '<div class="at-mm-box"><div class="at-mm-k">Groundwater Depth (' + hLabel + ')</div><div class="at-mm-v tabular">' + gwMap[activeHorizon].toFixed(2) + ' mbgl</div><div class="at-mm-d tabular">Now: ' + d.gw_depth.toFixed(2) + 'm (' + (Number(gwDelta) >= 0 ? '+' : '') + gwDelta + 'm) &bull; ' + window.atEscapeHtml(d.gw_status) + '</div></div>' +
           '<div class="at-mm-box"><div class="at-mm-k">Reservoir Fill (' + hLabel + ')</div><div class="at-mm-v tabular">' + resMap[activeHorizon].toFixed(1) + '%</div><div class="at-mm-d">' + window.atEscapeHtml(d.res_name) + ' &bull; Now: ' + d.res_pct.toFixed(1) + '% (' + (Number(resDelta) >= 0 ? '+' : '') + resDelta + '%)</div></div>' +
           '<div class="at-mm-box"><div class="at-mm-k">Rainfall Forecast (' + hLabel + ')</div><div class="at-mm-v tabular">' + rainMap[activeHorizon].toFixed(1) + ' mm</div><div class="at-mm-d tabular">6M Cum: ' + d.rain_6m_cum.toFixed(0) + ' mm &bull; SPI: ' + d.spi_6m.toFixed(2) + '</div></div>' +
         '</div>' +
         '<table class="at-mm-table"><thead><tr><th>Metric</th><th>Now</th><th>+1M</th><th>+2M</th><th>+6M</th><th>+1Y</th></tr></thead>' +
         '<tbody class="tabular">' +
-          '<tr><td>Water WQI</td><td>' + d.xgb_wqi.toFixed(1) + '</td><td>' + d.lstm_1m_wqi.toFixed(1) + '</td><td>' + d.lstm_2m_wqi.toFixed(1) + '</td><td>' + d.lstm_6m_wqi.toFixed(1) + '</td><td>' + d.lstm_1y_wqi.toFixed(1) + '</td></tr>' +
+          '<tr><td>Water Qty</td><td>' + d.xgb_wqi.toFixed(1) + '</td><td>' + d.lstm_1m_wqi.toFixed(1) + '</td><td>' + d.lstm_2m_wqi.toFixed(1) + '</td><td>' + d.lstm_6m_wqi.toFixed(1) + '</td><td>' + d.lstm_1y_wqi.toFixed(1) + '</td></tr>' +
           '<tr><td>GW (mbgl)</td><td>' + d.gw_depth.toFixed(2) + '</td><td>' + d.gw_1m.toFixed(2) + '</td><td>' + d.gw_2m.toFixed(2) + '</td><td>' + d.gw_6m.toFixed(2) + '</td><td>' + d.gw_1y.toFixed(2) + '</td></tr>' +
           '<tr><td>Reservoir %</td><td>' + d.res_pct.toFixed(1) + '%</td><td>' + d.res_1m.toFixed(1) + '%</td><td>' + d.res_2m.toFixed(1) + '%</td><td>' + d.res_6m.toFixed(1) + '%</td><td>' + d.res_1y.toFixed(1) + '%</td></tr>' +
           '<tr><td>Rainfall mm</td><td>' + d.rain.toFixed(1) + '</td><td>' + d.rain_1m.toFixed(1) + '</td><td>' + d.rain_2m.toFixed(1) + '</td><td>' + d.rain_6m.toFixed(1) + '</td><td>' + d.rain_1y.toFixed(1) + '</td></tr>' +
@@ -2804,12 +2835,12 @@
     var html =
       '<div class="ios-card">' +
         '<div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--label-primary);">Merge &amp; Deduplicate Data Collection</div>' +
-        '<p style="font-size:12px;color:var(--label-secondary);line-height:1.45;">Upload a CSV file with <code>state, date, rainfall_mm, groundwater_level_m, reservoir_capacity_percent, turbidity_index</code>. Duplicates matching <b>state + date</b> are removed automatically and fed into the AI Recommendations engine.</p>' +
+        '<p style="font-size:12px;color:var(--label-secondary);line-height:1.45;">Upload a CSV file with <code>state, date, rainfall_mm, groundwater_level_m, reservoir_capacity_percent, water_coverage_pct</code>. Duplicates matching <b>state + date</b> are removed automatically and fed into the Water Quantity AI engine.</p>' +
         '<input id="at-csv-file" type="file" accept=".csv,text/csv" style="margin-top:10px;width:100%;font-size:12.5px;color:var(--label-primary);" />' +
       '</div>' +
       '<div class="ios-card">' +
         '<div class="dash-sec-title" style="margin-bottom:6px;"><span>Or Paste CSV Rows</span><button type="button" id="at-csv-sample-btn" style="background:none;border:none;color:var(--label-primary);font-size:11.5px;font-weight:700;">Load Sample CSV</button></div>' +
-        '<textarea id="at-csv-paste" rows="4" placeholder="state,date,rainfall_mm,groundwater_level_m,reservoir_capacity_percent,turbidity_index&#10;Telangana,2026-11-28,34.5,8.2,95,0.98" style="width:100%;border-radius:14px;border:1px solid rgba(255,255,255,0.20);background:rgba(255,255,255,0.08);color:var(--label-primary);padding:10px;font-size:12px;outline:none;"></textarea>' +
+        '<textarea id="at-csv-paste" rows="4" placeholder="state,date,rainfall_mm,groundwater_level_m,reservoir_capacity_percent,water_coverage_pct&#10;Telangana,2026-11-28,34.5,8.2,95,8.5" style="width:100%;border-radius:14px;border:1px solid rgba(255,255,255,0.20);background:rgba(255,255,255,0.08);color:var(--label-primary);padding:10px;font-size:12px;outline:none;"></textarea>' +
       '</div>' +
       '<div id="at-csv-result" class="ios-card" style="display:none;"></div>' +
       '<div class="at-sheet-actions">' +
@@ -2825,10 +2856,10 @@
     if (sampleBtn) {
       sampleBtn.addEventListener('click', function () {
         pasteEl.value =
-          'state,date,rainfall_mm,groundwater_level_m,reservoir_capacity_percent,turbidity_index\n' +
-          'Telangana,2026-11-28,38.0,8.1,95,0.98\n' +
-          'Telangana,2026-11-28,38.0,8.1,95,0.98\n' +
-          'Maharashtra,2026-11-28,52.4,9.4,93,0.74';
+          'state,date,rainfall_mm,groundwater_level_m,reservoir_capacity_percent,water_coverage_pct\n' +
+          'Telangana,2026-11-28,38.0,8.1,95,9.2\n' +
+          'Telangana,2026-11-28,38.0,8.1,95,9.2\n' +
+          'Maharashtra,2026-11-28,52.4,9.4,93,8.6';
         triggerHaptic('LIGHT');
       });
     }
@@ -3060,12 +3091,12 @@
       var col = statusColor(d.status);
       return '<div class="ios-row" data-alert-dist="' + window.atEscapeHtml(d.district) + '">' +
         '<div><div class="d-name">' + window.atEscapeHtml(d.district) + '</div>' +
-        '<div class="d-meta tabular">WQI ' + d.xgb_wqi.toFixed(1) + '/100 &bull; Turb ' + d.turb.toFixed(2) + ' &bull; GW ' + d.gw_depth.toFixed(1) + 'm</div></div>' +
+        '<div class="d-meta tabular">Qty ' + d.xgb_wqi.toFixed(1) + '/100 &bull; Res ' + d.res_pct.toFixed(0) + '% &bull; GW ' + d.gw_depth.toFixed(1) + 'm</div></div>' +
         '<span class="tag" style="background:rgba(255,255,255,0.10);color:' + col + '">' + window.atEscapeHtml(d.status) + '</span>' +
       '</div>';
-    }).join('') : '<div class="ios-card">All ' + districts.length + ' Indian States &amp; UTs are within normal thresholds.</div>';
+    }).join('') : '<div class="ios-card">All ' + districts.length + ' Indian States &amp; UTs are within normal water quantity thresholds.</div>';
 
-    openSystemSheet('Water Risk Alerts (' + stressed.length + ')', 'Sentinel-2 & Groundwater Watchlist', html);
+    openSystemSheet('Water Quantity Alerts (' + stressed.length + ')', 'Reservoir, Surface Water & Groundwater Watchlist', html);
     var alertBody = document.querySelector('#at-sheet .at-modal-body');
     if (alertBody) {
       alertBody.addEventListener('click', function (e) {
@@ -3082,21 +3113,21 @@
     triggerHaptic('LIGHT');
     var safe = districts.filter(function (d) { return d.status === 'Normal'; });
     var mod = districts.filter(function (d) { return d.status === 'Low Water'; });
-    var high = districts.filter(function (d) { return d.status === 'High Turbidity'; });
+    var high = districts.filter(function (d) { return d.status === 'Water Deficit' || d.status === 'High Turbidity'; });
     var avg = (districts.reduce(function (s, d) { return s + d.xgb_wqi; }, 0) / districts.length).toFixed(1);
     var watch = districts.slice().sort(function (a, b) { return a.xgb_wqi - b.xgb_wqi; }).slice(0, 5)
-      .map(function (d, i) { return (i + 1) + '. ' + d.district + ' (' + d.status + ', WQI ' + d.xgb_wqi.toFixed(1) + ')'; }).join('\n');
+      .map(function (d, i) { return (i + 1) + '. ' + d.district + ' (' + d.status + ', Qty ' + d.xgb_wqi.toFixed(1) + ')'; }).join('\n');
 
     var reportText =
-      'AQUATWIN AI - INDIA WATER INTELLIGENCE REPORT\n' +
+      'AQUATWIN AI - INDIA WATER QUANTITY REPORT\n' +
       'Generated: ' + new Date().toLocaleString() + '\n' +
       'Data Source: 10-Year (120M: 7+3) GEE Satellite + LSTM/XGBoost\n' +
       '----------------------------------------\n' +
       'States & UTs Monitored: ' + districts.length + '\n' +
-      'State Avg WQI: ' + avg + ' / 100\n' +
-      'Normal: ' + safe.length + ' | Low Water: ' + mod.length + ' | High Turbidity: ' + high.length + '\n\n' +
+      'India Avg Water Quantity: ' + avg + ' / 100\n' +
+      'Normal: ' + safe.length + ' | Low Water: ' + mod.length + ' | Water Deficit: ' + high.length + '\n\n' +
       'Priority Watchlist:\n' + watch + '\n\n' +
-      'AI Recommendation:\nPrioritize turbidity filtration, groundwater recharge pits, and drought stress simulations.';
+      'AI Recommendation:\nPrioritize reservoir storage balancing, artificial aquifer recharge, and extraction demand caps.';
 
     var html =
       '<div class="ios-card" style="white-space:pre-wrap;font-size:12.5px;line-height:1.5;color:var(--label-secondary);">' + window.atEscapeHtml(reportText) + '</div>' +
@@ -3264,7 +3295,7 @@
       var micro = Math.sin(minuteIdx * 0.27 + base.phase);
       var wave2 = Math.cos(minuteIdx * 0.11 + base.phase * 1.7);
       var driftWqi = Math.max(-0.35, Math.min(0.35, ((d.lstm_1m_wqi - base.xgb_wqi) * 0.012) + micro * 0.14 - Math.max(0, solarWave) * 0.06));
-      var nextWqi = Math.max(15, Math.min(98, base.xgb_wqi + driftWqi));
+      var nextWqi = Math.max(12, Math.min(98, base.xgb_wqi + driftWqi));
       var nextTurb = Math.max(0.35, base.turb + micro * 0.008 + Math.max(0, solarWave) * 0.004);
       var nextWater = Math.max(0.05, Math.min(98, base.water + wave2 * 0.018));
       var nextRes = Math.max(5.0, Math.min(99.0, base.res_pct + (d.res_1m - base.res_pct) * 0.010 + wave2 * 0.12));
@@ -3272,6 +3303,7 @@
 
       d.xgb_wqi = Number(nextWqi.toFixed(1));
       d.wqi = d.xgb_wqi;
+      d.deficit_pct = Number(Math.max(0, 100 - d.xgb_wqi).toFixed(1));
       d.turb = Number(nextTurb.toFixed(4));
       d.water = Number(nextWater.toFixed(4));
       d.res_pct = Number(nextRes.toFixed(1));
@@ -3361,14 +3393,15 @@
         var micro = Math.sin(minuteIdx * 0.27 + base.phase);
         var precipBoost = Math.max(0, Math.min(2.2, pr * 0.35));
         var evapStress = Math.max(-0.25, Math.min(0.45, (t - 24.0) * 0.025 - (rh - 60.0) * 0.004));
-        var dWqi = Math.max(-0.5, Math.min(0.5, ((d.lstm_1m_wqi - base.xgb_wqi) * 0.015) + micro * 0.12 - evapStress * 0.25 - precipBoost * 0.15));
+        var dWqi = Math.max(-0.5, Math.min(0.5, ((d.lstm_1m_wqi - base.xgb_wqi) * 0.015) + micro * 0.12 - evapStress * 0.25 + precipBoost * 0.20));
         var dTurb = precipBoost * 0.03 + micro * 0.007 + (cld > 75 ? 0.006 : 0);
         var dWater = precipBoost * 0.08 - evapStress * 0.02;
         var dRes = precipBoost * 0.25 + (d.res_1m - base.res_pct) * 0.012 - evapStress * 0.15;
         var dGw = (d.gw_1m - base.gw_depth) * 0.008 + Math.max(0, t - 26.0) * 0.005;
 
-        d.xgb_wqi = Number(Math.max(15, Math.min(98, base.xgb_wqi + dWqi)).toFixed(1));
+        d.xgb_wqi = Number(Math.max(12, Math.min(98, base.xgb_wqi + dWqi)).toFixed(1));
         d.wqi = d.xgb_wqi;
+        d.deficit_pct = Number(Math.max(0, 100 - d.xgb_wqi).toFixed(1));
         d.turb = Number(Math.max(0.35, base.turb + dTurb).toFixed(4));
         d.water = Number(Math.max(0.05, Math.min(98, base.water + dWater)).toFixed(4));
         d.res_pct = Number(Math.max(5.0, Math.min(99.0, base.res_pct + dRes)).toFixed(1));
@@ -3390,8 +3423,9 @@
         d.temp_c = Number(sd.t.toFixed(1));
         d.humidity_pct = Number(sd.rh.toFixed(0));
         d.rain_live_24h = Number(sd.pr.toFixed(2));
-        d.xgb_wqi = Number(Math.max(15, Math.min(98, b.xgb_wqi + sd.dWqi * 0.8 + micro * 0.12 - Math.max(0, solarWave) * 0.04)).toFixed(1));
+        d.xgb_wqi = Number(Math.max(12, Math.min(98, b.xgb_wqi + sd.dWqi * 0.8 + micro * 0.12 - Math.max(0, solarWave) * 0.04)).toFixed(1));
         d.wqi = d.xgb_wqi;
+        d.deficit_pct = Number(Math.max(0, 100 - d.xgb_wqi).toFixed(1));
         d.turb = Number(Math.max(0.35, b.turb + sd.dTurb * 0.8 + micro * 0.006).toFixed(4));
         d.water = Number(Math.max(0.05, Math.min(98, b.water + sd.dWater)).toFixed(4));
         d.res_pct = Number(Math.max(5.0, Math.min(99.0, b.res_pct + sd.dRes)).toFixed(1));
@@ -3509,10 +3543,12 @@
         if (lv.gw_status) d.gw_status = String(lv.gw_status);
         if (lv.pollution_idx != null) d.pollution_idx = Number(num(lv.pollution_idx, d.pollution_idx).toFixed(2));
         if (lv.hydro_stress_index != null) d.hydro_stress = Number(num(lv.hydro_stress_index, d.hydro_stress).toFixed(1));
-        d.status = lv.status || getStatusFromData(d.turb, d.water, d.ndci_water, d.res_pct, d.gw_ext);
-        var nextWqi = lv.xgb_wqi != null ? num(lv.xgb_wqi, d.xgb_wqi) : num(lv.wqi_score, d.xgb_wqi);
+        if (lv.surface_water_pct != null) d.surf_pct = Number(num(lv.surface_water_pct, d.surf_pct || 60).toFixed(1));
+        d.status = (lv.status && lv.status !== 'High Turbidity') ? lv.status : getStatusFromData(d.turb, d.water, d.ndci_water, d.res_pct, d.gw_ext, d.xgb_wqi, d.surf_pct);
+        var nextWqi = lv.water_quantity_idx != null ? num(lv.water_quantity_idx, d.xgb_wqi) : (lv.xgb_wqi != null ? num(lv.xgb_wqi, d.xgb_wqi) : num(lv.wqi_score, d.xgb_wqi));
         d.wqi = Number(nextWqi.toFixed(1));
         d.xgb_wqi = Number(nextWqi.toFixed(1));
+        d.deficit_pct = Number(Math.max(0, 100 - d.xgb_wqi).toFixed(1));
         d.risk = lv.risk_level || d.risk;
         d.sync = lv.last_satellite_sync || fallbackSync || d.sync;
       }

@@ -1,8 +1,8 @@
 {
-  "version": "1.171",
-  "version_code": 171,
+  "version": "1.172",
+  "version_code": 172,
   "apk_url": "https://github.com/gopidharavath43-55/aquatwin-ai/releases/latest/download/AquaTwin-AI.apk",
-  "notes": "\u2022 Tightened end-to-end app security: zero-inline strict CSP (script-src 'self') across Web & Android WebView\n\u2022 Hardened Zero-Trust API (anti-proxy-spoof rate limiter, weights_only model guard, strict ML CORS & bounds)\n\u2022 Prototype-safe local vault JSON parsing & locked third-party WebView cookies / content access\n\u2022 120Hz scrolling + sticky Select Location modal + 36 States & UTs / 790 districts",
+  "notes": "\u2022 Switched entire app & 10-year AI datasets to real Hydrological Water Quantity Index (0-100) across 36 States & UTs and 790 districts\n\u2022 Replaced Water Quality (WQI) & Turbidity metrics with Water Quantity, Water Deficit %, Surface Water %, Reservoir Fill %, and Groundwater Reserve\n\u2022 Retrained 10Y XGBoost & Hybrid LSTM+GRU models (+1M/+2M/+6M/+1Y) on physical Water Quantity targets",
   "force": false,
-  "updated_at": "2026-12-20 00:05 IST"
+  "updated_at": "2026-12-20 00:30 IST"
 }

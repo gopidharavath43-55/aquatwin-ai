@@ -244,7 +244,7 @@
     var gwe = num(distItem.gw_ext != null ? distItem.gw_ext : raw.gw_extraction_pct, 48);
     var gwr = num(distItem.gw_rech != null ? distItem.gw_rech : raw.gw_recharge_mm, 8.5);
     var st = distItem.gw_status || raw.gw_status || 'Safe';
-    var risk = wqi >= 70 ? 'Safe' : (wqi >= 55 ? 'Moderate Risk' : 'High Risk');
+    var risk = distItem.status || (wqi >= 64 ? 'Normal' : (wqi >= 48 ? 'Low Water' : 'Water Deficit'));
     var sync = distItem.sync || raw.last_satellite_sync || getSyncStamp();
 
     var liveBlock = liveW && liveW.temp != null
@@ -261,16 +261,16 @@
 
     var ann = Array.isArray(raw.annual_10y) ? raw.annual_10y : [];
     var histLine = ann.length >= 2
-      ? '\n• 10Y Archive (' + ann[0].y + '–' + ann[ann.length - 1].y + '): WQI ' + Number(ann[0].wqi).toFixed(1) + '→' + Number(ann[ann.length - 1].wqi).toFixed(1) + ' | GW ' + Number(ann[0].gw).toFixed(1) + '→' + Number(ann[ann.length - 1].gw).toFixed(1) + 'm | Rain ' + Math.round(ann[ann.length - 1].rain) + ' mm/yr'
+      ? '\n• 10Y Archive (' + ann[0].y + '–' + ann[ann.length - 1].y + '): Qty ' + Number(ann[0].qty != null ? ann[0].qty : ann[0].wqi).toFixed(1) + '→' + Number(ann[ann.length - 1].qty != null ? ann[ann.length - 1].qty : ann[ann.length - 1].wqi).toFixed(1) + ' | GW ' + Number(ann[0].gw).toFixed(1) + '→' + Number(ann[ann.length - 1].gw).toFixed(1) + 'm | Rain ' + Math.round(ann[ann.length - 1].rain) + ' mm/yr'
       : '';
 
     return (
       distItem.district + (distItem.parent_state ? ' (' + distItem.parent_state + ')' : '') + ' — Digital Twin (' + sync + ')\n\n' +
       liveBlock +
-      '[SATELLITE & WATER QUALITY]\n' +
-      '• Live WQI: ' + wqi.toFixed(1) + '/100 (' + risk + ')\n' +
+      '[SATELLITE & WATER QUANTITY]\n' +
+      '• Water Quantity: ' + wqi.toFixed(1) + '/100 (' + risk + ' • Deficit ' + (100 - wqi).toFixed(1) + '%)\n' +
       '• Forecast: +1M ' + p1.toFixed(1) + ' | +2M ' + p2.toFixed(1) + ' | +6M ' + p6.toFixed(1) + ' | +1Y ' + p1y.toFixed(1) + '\n' +
-      '• NDWI: ' + ndwi.toFixed(4) + ' | Turbidity: ' + turb.toFixed(3) + ' | Water Cover: ' + wc.toFixed(2) + '%' +
+      '• Surface Cover: ' + wc.toFixed(2) + '% | NDWI: ' + ndwi.toFixed(4) +
       histLine + '\n\n' +
       '[GROUNDWATER & RESERVOIR]\n' +
       '• Aquifer: ' + gwd.toFixed(2) + ' mbgl (' + st + ', ' + gwe.toFixed(1) + '% ext) | Recharge: ' + gwr.toFixed(1) + ' mm\n' +
@@ -285,12 +285,12 @@
 
     var urgentLines = opt.topUrgent.map(function (d, idx) {
       var rec = window.atBuildRecommendations ? window.atBuildRecommendations(d, null) : null;
-      var firstAction = rec && rec.items[0] ? rec.items[0].text : 'Prioritize turbidity & aquifer recharge.';
-      return (idx + 1) + '. ' + d.district + ' (WQI ' + num(d.xgb_wqi, 60).toFixed(1) + ', GW ' + num(d.gw_ext, 50).toFixed(0) + '% ext)\n   → ' + firstAction;
+      var firstAction = rec && rec.items[0] ? rec.items[0].text : 'Prioritize reservoir storage & aquifer recharge.';
+      return (idx + 1) + '. ' + d.district + ' (Qty ' + num(d.xgb_wqi, 60).toFixed(1) + ', GW ' + num(d.gw_ext, 50).toFixed(0) + '% ext)\n   → ' + firstAction;
     }).join('\n');
 
     var bestLines = opt.bestResilient.map(function (d, idx) {
-      return (idx + 1) + '. ' + d.district + ' — WQI ' + num(d.xgb_wqi, 80).toFixed(1) + ' | Reservoir ' + num(d.res_pct, 60).toFixed(0) + '%';
+      return (idx + 1) + '. ' + d.district + ' — Qty ' + num(d.xgb_wqi, 80).toFixed(1) + ' | Reservoir ' + num(d.res_pct, 60).toFixed(0) + '%';
     }).join('\n');
 
     var stateOnly = window.atGetLiveDistricts ? window.atGetLiveDistricts() : list;
@@ -298,7 +298,7 @@
     var totalPackDists = Object.keys(sdMap).reduce(function (s, k) { return s + (Array.isArray(sdMap[k]) ? sdMap[k].length : 0); }, 0);
     return (
       '36-State & UT All-India AI Optimization & Best Results (' + stateOnly.length + ' States & UTs + ' + totalPackDists + ' Districts)\n' +
-      '• India Avg WQI: ' + opt.avgWqi.toFixed(1) + ' / 100\n\n' +
+      '• India Avg Water Quantity: ' + opt.avgWqi.toFixed(1) + ' / 100\n\n' +
       '[TOP PRIORITY INTERVENTIONS]\n' + urgentLines + '\n\n' +
       '[TOP RESILIENT BENCHMARKS]\n' + bestLines + '\n\n' +
       'Tip: Ask about any Indian state or UT (e.g. "Maharashtra" or "Rajasthan") or open AI Twin -> "Optimal Plan".'
@@ -319,8 +319,8 @@
       if (hits.length >= 2) {
         var a = hits[0], b = hits[1];
         return 'State / UT Comparison:\n' +
-          '1) ' + a.district + ': WQI ' + num(a.xgb_wqi, 70).toFixed(1) + ' | Water ' + num(a.water, 1).toFixed(2) + '% | GW ' + num(a.gw_depth, 8).toFixed(2) + 'm (' + (a.gw_status || 'Safe') + ')\n' +
-          '2) ' + b.district + ': WQI ' + num(b.xgb_wqi, 70).toFixed(1) + ' | Water ' + num(b.water, 1).toFixed(2) + '% | GW ' + num(b.gw_depth, 8).toFixed(2) + 'm (' + (b.gw_status || 'Safe') + ')';
+          '1) ' + a.district + ': Qty ' + num(a.xgb_wqi, 70).toFixed(1) + ' | Surface ' + num(a.water, 1).toFixed(2) + '% | GW ' + num(a.gw_depth, 8).toFixed(2) + 'm (' + (a.gw_status || 'Safe') + ')\n' +
+          '2) ' + b.district + ': Qty ' + num(b.xgb_wqi, 70).toFixed(1) + ' | Surface ' + num(b.water, 1).toFixed(2) + '% | GW ' + num(b.gw_depth, 8).toFixed(2) + 'm (' + (b.gw_status || 'Safe') + ')';
       }
     }
 
@@ -332,14 +332,14 @@
       return buildStateRecommendationsReport(list);
     }
 
-    if (q.indexOf('satellite') !== -1 || q.indexOf('sentinel') !== -1 || q.indexOf('ndwi') !== -1 || q.indexOf('turbid') !== -1) {
+    if (q.indexOf('satellite') !== -1 || q.indexOf('sentinel') !== -1 || q.indexOf('ndwi') !== -1 || q.indexOf('quantity') !== -1 || q.indexOf('deficit') !== -1 || q.indexOf('storage') !== -1 || q.indexOf('turbid') !== -1) {
       var topWater = list.slice().sort(function (a, b) { return num(b.water, 0) - num(a.water, 0); }).slice(0, 4);
-      var highTurb = list.slice().sort(function (a, b) { return num(b.turb, 0) - num(a.turb, 0); }).slice(0, 4);
-      return 'Live Sentinel-2 Satellite Telemetry (' + getSyncStamp() + ')\n\n' +
+      var lowQty = list.slice().sort(function (a, b) { return num(a.xgb_wqi, 99) - num(b.xgb_wqi, 99); }).slice(0, 4);
+      return 'Live Sentinel-2 & Hydrological Quantity Telemetry (' + getSyncStamp() + ')\n\n' +
         'Highest Surface Water Coverage:\n' +
         topWater.map(function (d, i) { return (i + 1) + '. ' + d.district + ': ' + num(d.water, 0).toFixed(2) + '% (NDWI ' + num(d.ndwi, 0).toFixed(3) + ')'; }).join('\n') + '\n\n' +
-        'Highest Turbidity Alerts:\n' +
-        highTurb.map(function (d, i) { return (i + 1) + '. ' + d.district + ': Turb ' + num(d.turb, 1).toFixed(3) + ' (WQI ' + num(d.xgb_wqi, 70).toFixed(1) + ')'; }).join('\n');
+        'Lowest Water Quantity / Deficit Alerts:\n' +
+        lowQty.map(function (d, i) { return (i + 1) + '. ' + d.district + ': Qty ' + num(d.xgb_wqi, 70).toFixed(1) + '/100 (Res ' + num(d.res_pct, 50).toFixed(0) + '%)'; }).join('\n');
     }
 
     if (q.indexOf('groundwater') !== -1 || q.indexOf('ground water') !== -1 || q.indexOf('gw') !== -1 || q.indexOf('aquifer') !== -1 || q.indexOf('depth') !== -1) {
@@ -351,8 +351,8 @@
 
     if (q.indexOf('risk') !== -1 || q.indexOf('worst') !== -1 || q.indexOf('watchlist') !== -1 || q.indexOf('high') !== -1) {
       var worst = list.slice().sort(function (a, b) { return num(a.xgb_wqi, 99) - num(b.xgb_wqi, 99); }).slice(0, 5);
-      return 'Top 5 Priority Watchlist States & UTs:\n' +
-        worst.map(function (d, i) { return (i + 1) + '. ' + d.district + ' — WQI ' + num(d.xgb_wqi, 60).toFixed(1) + ' | Turb ' + num(d.turb, 1).toFixed(2) + ' | GW ' + num(d.gw_depth, 8).toFixed(1) + 'm'; }).join('\n');
+      return 'Top 5 Water Deficit Watchlist States & UTs:\n' +
+        worst.map(function (d, i) { return (i + 1) + '. ' + d.district + ' — Qty ' + num(d.xgb_wqi, 60).toFixed(1) + ' | Res ' + num(d.res_pct, 50).toFixed(0) + '% | GW ' + num(d.gw_depth, 8).toFixed(1) + 'm'; }).join('\n');
     }
 
     if (q.indexOf('india') !== -1 || q.indexOf('national') !== -1 || q.indexOf('states') !== -1 || q.indexOf('summary') !== -1 || q.indexOf('all') !== -1 || q.indexOf('best') !== -1) {
@@ -360,10 +360,10 @@
       var avgWqi = (sList.reduce(function (s, x) { return s + num(x.xgb_wqi, 70); }, 0) / sList.length).toFixed(1);
       var avgWc = (sList.reduce(function (s, x) { return s + num(x.water, 1); }, 0) / sList.length).toFixed(2);
       var avgGw = (sList.reduce(function (s, x) { return s + num(x.gw_depth, 8.2); }, 0) / sList.length).toFixed(2);
-      var safeCnt = sList.filter(function (x) { return num(x.xgb_wqi, 70) >= 70; }).length;
+      var safeCnt = sList.filter(function (x) { return num(x.xgb_wqi, 70) >= 64; }).length;
       return 'India Live Summary (' + sList.length + ' States & UTs)\n' +
         '• Satellite Sync: ' + getSyncStamp() + '\n' +
-        '• India Avg WQI: ' + avgWqi + '/100 (' + safeCnt + '/' + sList.length + ' Safe)\n' +
+        '• India Avg Water Quantity: ' + avgWqi + '/100 (' + safeCnt + '/' + sList.length + ' Healthy)\n' +
         '• Avg Surface Water: ' + avgWc + '% | Avg GW Depth: ' + avgGw + ' mbgl\n\n' +
         buildStateRecommendationsReport(sList);
     }
@@ -534,7 +534,7 @@
       var hit = findDistrict(text, list);
       if (hit && String(text || '').trim().length >= 3) {
         jumpDist = hit.district;
-        jumpLbl.textContent = hit.district + ' — WQI ' + num(hit.xgb_wqi, 70).toFixed(1);
+        jumpLbl.textContent = hit.district + ' — Qty ' + num(hit.xgb_wqi, 70).toFixed(1);
         jumpRow.classList.add('show');
       } else {
         jumpDist = null;

@@ -192,34 +192,49 @@ def to_value(val):
         return val.strip()
 
 
-def get_status(turbidity, water_pct):
-    if turbidity is None:
-        return "Unknown"
-    if turbidity >= 1.15:
-        return "High Turbidity"
-    if water_pct is not None and water_pct < 1.0:
+def get_status(turbidity, water_pct, res_pct=65.0, gw_ext=48.0, qty_score=None):
+    q = float(qty_score) if qty_score is not None else 70.0
+    rp = float(res_pct) if res_pct is not None else 65.0
+    ge = float(gw_ext) if gw_ext is not None else 48.0
+    wp = float(water_pct) if water_pct is not None else 3.5
+    if ge >= 100.0 or rp < 35.0 or q < 48.0:
+        return "Water Deficit"
+    if rp < 55.0 or wp < 1.2 or q < 64.0 or ge >= 80.0:
         return "Low Water"
     return "Normal"
 
 
-def compute_ai_metrics(turbidity, water_pct, ndwi, ndci=-0.05, res_pct=65.0, poll_idx=36.0, gw_ext=48.0):
-    from ml.gee_water_engine import score_real_water_quality
-    t = turbidity if turbidity is not None else 0.72
+def compute_ai_metrics(
+    turbidity,
+    water_pct,
+    ndwi,
+    ndci=-0.05,
+    res_pct=65.0,
+    poll_idx=36.0,
+    gw_ext=48.0,
+    jrc_max_pct=0.0,
+    gw_depth=8.0,
+    spi_6m=0.0,
+    rain_dep=0.0,
+):
+    from ml.gee_water_engine import score_real_water_quantity
     w = water_pct if water_pct is not None else 3.5
-    eff_fill = max(8.0, min(98.5, float(res_pct) * 0.75 + min(40.0, float(w)) * 0.65))
-    status, wqi_score, risk, action = score_real_water_quality(
-        turb=t,
-        ndci=ndci,
-        fill_pct=eff_fill,
-        poll_idx=poll_idx,
+    rp = float(res_pct) if res_pct is not None else 65.0
+    status, qty_score, risk, action = score_real_water_quantity(
+        fill_pct=rp,
+        water_pct=w,
+        jrc_max_pct=jrc_max_pct,
+        ndwi_mean=ndwi if ndwi is not None else 0.0,
         gw_ext=gw_ext,
+        gw_depth=gw_depth,
+        spi_6m=spi_6m,
+        rain_dep=rain_dep,
     )
-    if risk == "Safe":
-        risk = "Low Risk"
-    elif risk == "Moderate":
-        risk = "Moderate Risk"
     return {
-        "wqi_score": wqi_score,
+        "water_quantity_idx": qty_score,
+        "water_deficit_pct": round(max(0.0, 100.0 - qty_score), 1),
+        "wqi_score": qty_score,
+        "status": status,
         "risk_level": risk,
         "ai_recommendation": action,
     }
@@ -236,16 +251,21 @@ def load_all_districts():
             row.pop("system:index", None)
             row.pop(".geo", None)
             item = {k: to_value(v) for k, v in row.items() if k}
+            ai = compute_ai_metrics(
+                item.get("turbidity_index"),
+                item.get("water_coverage_pct"),
+                item.get("ndwi_mean"),
+                res_pct=item.get("res_storage_pct") or 65.0,
+                gw_ext=item.get("gw_extraction_pct") or 48.0,
+                gw_depth=item.get("gw_depth_mbgl") or 8.0,
+            )
+            item.update(ai)
             item["status"] = get_status(
                 item.get("turbidity_index"),
                 item.get("water_coverage_pct"),
-            )
-            item.update(
-                compute_ai_metrics(
-                    item.get("turbidity_index"),
-                    item.get("water_coverage_pct"),
-                    item.get("ndwi_mean"),
-                )
+                item.get("res_storage_pct"),
+                item.get("gw_extraction_pct"),
+                item.get("water_quantity_idx"),
             )
             records.append(item)
     return records
@@ -388,18 +408,29 @@ def simulate_digital_twin(request: Request, req: SimulationRequest):
     base_turb = target.get("turbidity_index") or 1.05
     base_water = target.get("water_coverage_pct") or 1.5
     base_ndwi = target.get("ndwi_mean") or -0.45
+    base_res = target.get("res_storage_pct") or 65.0
+    base_jrc = target.get("jrc_max_pct") or 0.0
+    base_gw_ext = target.get("gw_extraction_pct") or 48.0
+    base_gw_d = target.get("gw_depth_mbgl") or 8.0
+    base_spi = target.get("spi_6m_proxy") or 0.0
+    base_dep = target.get("rain_departure_pct") or 0.0
 
-    water_factor = 1.0 + (req.rainfall_change_pct * 0.009) - (req.temp_change_c * 0.045)
+    # Simulate physical Water Quantity drivers: rainfall inflow, evaporation loss, and extraction demand load
+    water_factor = 1.0 + (req.rainfall_change_pct * 0.009) - (req.temp_change_c * 0.045) - (req.pollution_load_pct * 0.003)
     sim_water = round(max(0.1, base_water * water_factor), 4)
-
-    runoff_turb = max(0.0, req.rainfall_change_pct) * 0.0018
-    pollution_turb = req.pollution_load_pct * 0.0045
-    evap_turb = max(0.0, req.temp_change_c) * 0.015
-    sim_turb = round(max(0.5, base_turb + runoff_turb + pollution_turb + evap_turb), 4)
-
+    sim_res = round(max(5.0, min(99.5, base_res * (1.0 + req.rainfall_change_pct * 0.006 - req.temp_change_c * 0.025 - req.pollution_load_pct * 0.004))), 1)
+    sim_gw_ext = round(max(5.0, min(175.0, base_gw_ext * (1.0 + req.pollution_load_pct / 100.0) - req.rainfall_change_pct * 0.25 + max(0.0, req.temp_change_c) * 1.4)), 1)
+    sim_gw_d = round(max(1.2, min(26.0, base_gw_d + (sim_gw_ext - base_gw_ext) * 0.055 - req.rainfall_change_pct * 0.025 + req.temp_change_c * 0.14)), 2)
+    sim_turb = round(max(0.4, base_turb + max(0.0, req.rainfall_change_pct) * 0.0012), 4)
     sim_ndwi = round(max(-1.0, min(1.0, base_ndwi + (sim_water - base_water) * 0.04)), 4)
-    sim_status = get_status(sim_turb, sim_water)
-    sim_ai = compute_ai_metrics(sim_turb, sim_water, sim_ndwi)
+    sim_spi = round(max(-3.0, min(3.0, base_spi + req.rainfall_change_pct * 0.03 - req.temp_change_c * 0.12)), 2)
+    sim_dep = round(max(-95.0, min(150.0, base_dep + req.rainfall_change_pct)), 1)
+
+    sim_ai = compute_ai_metrics(
+        sim_turb, sim_water, sim_ndwi, res_pct=sim_res, gw_ext=sim_gw_ext,
+        jrc_max_pct=base_jrc, gw_depth=sim_gw_d, spi_6m=sim_spi, rain_dep=sim_dep,
+    )
+    sim_status = sim_ai["status"]
 
     forecast_6m = []
     for m in range(1, 7):
@@ -407,10 +438,21 @@ def simulate_digital_twin(request: Request, req: SimulationRequest):
         m_turb = round(base_turb + (sim_turb - base_turb) * ratio, 4)
         m_water = round(base_water + (sim_water - base_water) * ratio, 4)
         m_ndwi = round(base_ndwi + (sim_ndwi - base_ndwi) * ratio, 4)
-        m_ai = compute_ai_metrics(m_turb, m_water, m_ndwi)
+        m_res = round(base_res + (sim_res - base_res) * ratio, 1)
+        m_ext = round(base_gw_ext + (sim_gw_ext - base_gw_ext) * ratio, 1)
+        m_gwd = round(base_gw_d + (sim_gw_d - base_gw_d) * ratio, 2)
+        m_spi = round(base_spi + (sim_spi - base_spi) * ratio, 2)
+        m_dep = round(base_dep + (sim_dep - base_dep) * ratio, 1)
+        m_ai = compute_ai_metrics(
+            m_turb, m_water, m_ndwi, res_pct=m_res, gw_ext=m_ext,
+            jrc_max_pct=base_jrc, gw_depth=m_gwd, spi_6m=m_spi, rain_dep=m_dep,
+        )
         forecast_6m.append({
             "month": f"Month +{m}",
-            "turbidity_index": m_turb,
+            "water_quantity_idx": m_ai["water_quantity_idx"],
+            "water_deficit_pct": m_ai["water_deficit_pct"],
+            "res_storage_pct": m_res,
+            "gw_depth_mbgl": m_gwd,
             "water_coverage_pct": m_water,
             "wqi_score": m_ai["wqi_score"],
         })
@@ -420,13 +462,19 @@ def simulate_digital_twin(request: Request, req: SimulationRequest):
         "district": target["district"],
         "inputs": req.model_dump(),
         "baseline": {
-            "turbidity_index": base_turb,
+            "water_quantity_idx": target.get("water_quantity_idx") or target.get("wqi_score"),
+            "res_storage_pct": base_res,
+            "gw_depth_mbgl": base_gw_d,
             "water_coverage_pct": base_water,
             "status": target["status"],
-            "wqi_score": target["wqi_score"],
+            "wqi_score": target.get("wqi_score"),
         },
         "simulated": {
-            "turbidity_index": sim_turb,
+            "water_quantity_idx": sim_ai["water_quantity_idx"],
+            "water_deficit_pct": sim_ai["water_deficit_pct"],
+            "res_storage_pct": sim_res,
+            "gw_depth_mbgl": sim_gw_d,
+            "gw_extraction_pct": sim_gw_ext,
             "water_coverage_pct": sim_water,
             "ndwi_mean": sim_ndwi,
             "status": sim_status,
@@ -469,17 +517,17 @@ def cloud_multimodal_forecast(district: str, request: Request):
                 "ok": True,
                 "state": item.get("state") or item["district"],
                 "district": item["district"],
-                "model_version": bundle.get("model_version", "AquaTwin-India-10Y-MultiModal-v4"),
+                "model_version": bundle.get("model_version", "AquaTwin-India-10Y-MultiModal-v5-WaterQuantity"),
                 "trained_window": bundle.get("trained_window", "120 months (10Y: 7+3)"),
                 "reservoir_name": item.get("reservoir_name"),
                 "river_basin": item.get("river_basin"),
                 "hydro_stress_index": item.get("hydro_stress_index"),
                 "horizons": {
-                    "now": {"wqi": item.get("wqi_score"), "gw_depth_mbgl": item.get("gw_depth_mbgl"), "res_storage_pct": item.get("res_storage_pct"), "rainfall_mm": item.get("rainfall_mm")},
-                    "+1M": {"wqi": item.get("lstm_1m_wqi"), "gw_depth_mbgl": item.get("gw_pred_1m"), "res_storage_pct": item.get("res_pred_1m"), "rainfall_mm": item.get("rain_pred_1m")},
-                    "+2M": {"wqi": item.get("lstm_2m_wqi"), "gw_depth_mbgl": item.get("gw_pred_2m"), "res_storage_pct": item.get("res_pred_2m"), "rainfall_mm": item.get("rain_pred_2m")},
-                    "+6M": {"wqi": item.get("lstm_6m_wqi"), "gw_depth_mbgl": item.get("gw_pred_6m"), "res_storage_pct": item.get("res_pred_6m"), "rainfall_mm": item.get("rain_pred_6m")},
-                    "+1Y": {"wqi": item.get("lstm_1y_wqi"), "gw_depth_mbgl": item.get("gw_pred_1y"), "res_storage_pct": item.get("res_pred_1y"), "rainfall_mm": item.get("rain_pred_1y")},
+                    "now": {"water_quantity": item.get("water_quantity_idx") or item.get("wqi_score"), "water_deficit_pct": item.get("water_deficit_pct"), "wqi": item.get("wqi_score"), "gw_depth_mbgl": item.get("gw_depth_mbgl"), "res_storage_pct": item.get("res_storage_pct"), "rainfall_mm": item.get("rainfall_mm")},
+                    "+1M": {"water_quantity": item.get("qty_1m") or item.get("lstm_1m_wqi"), "wqi": item.get("lstm_1m_wqi"), "gw_depth_mbgl": item.get("gw_pred_1m"), "res_storage_pct": item.get("res_pred_1m"), "rainfall_mm": item.get("rain_pred_1m")},
+                    "+2M": {"water_quantity": item.get("qty_2m") or item.get("lstm_2m_wqi"), "wqi": item.get("lstm_2m_wqi"), "gw_depth_mbgl": item.get("gw_pred_2m"), "res_storage_pct": item.get("res_pred_2m"), "rainfall_mm": item.get("rain_pred_2m")},
+                    "+6M": {"water_quantity": item.get("qty_6m") or item.get("lstm_6m_wqi"), "wqi": item.get("lstm_6m_wqi"), "gw_depth_mbgl": item.get("gw_pred_6m"), "res_storage_pct": item.get("res_pred_6m"), "rainfall_mm": item.get("rain_pred_6m")},
+                    "+1Y": {"water_quantity": item.get("qty_1y") or item.get("lstm_1y_wqi"), "wqi": item.get("lstm_1y_wqi"), "gw_depth_mbgl": item.get("gw_pred_1y"), "res_storage_pct": item.get("res_pred_1y"), "rainfall_mm": item.get("rain_pred_1y")},
                 },
             }
     raise HTTPException(status_code=404, detail="District not found.")

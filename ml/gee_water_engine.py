@@ -141,48 +141,92 @@ def compute_fill_pct(cur_water_pct: float | None, jrc_max_pct: float | None, fal
     return round(float(max(8.0, min(98.5, fill))), 1)
 
 
-def score_real_water_quality(
-    turb: float,
-    ndci: float,
+def compute_surface_water_ratio(
+    cur_water_pct: float | None,
+    jrc_max_pct: float | None,
+    ndwi_mean: float = 0.0,
+    fallback: float = 60.0,
+) -> float:
+    cw = float(cur_water_pct) if cur_water_pct is not None and math.isfinite(float(cur_water_pct)) else None
+    jm = float(jrc_max_pct) if jrc_max_pct is not None and math.isfinite(float(jrc_max_pct)) else None
+    if cw is not None and jm is not None and jm >= 0.2:
+        return round(float(max(2.0, min(100.0, (cw / max(0.35, jm)) * 100.0))), 1)
+    if cw is not None:
+        nd = float(ndwi_mean) if ndwi_mean is not None and math.isfinite(float(ndwi_mean)) else 0.0
+        return round(float(max(2.0, min(100.0, cw * 7.5 + (nd + 0.3) * 30.0))), 1)
+    return round(float(max(2.0, min(100.0, fallback))), 1)
+
+
+def score_real_water_quantity(
     fill_pct: float,
-    poll_idx: float = 40.0,
+    water_pct: float = 3.5,
+    jrc_max_pct: float = 0.0,
+    ndwi_mean: float = 0.0,
     gw_ext: float = 48.0,
+    gw_depth: float = 8.0,
+    spi_6m: float = 0.0,
+    rain_dep: float = 0.0,
 ) -> tuple[str, float, str, str]:
-    """Calibrated WQI on water-only Sentinel-2 optics + JRC storage + GW extraction."""
-    if turb >= 1.02 or ndci >= 0.11:
-        status = "High Turbidity"
-    elif fill_pct < 48.0 or gw_ext >= 100.0:
+    """Hydrological Water Quantity Index (0-100) from Reservoir %, Surface Water spread, Groundwater reserve & Rainfall."""
+    res_p = max(2.0, min(100.0, float(fill_pct)))
+    surf_p = compute_surface_water_ratio(water_pct, jrc_max_pct, ndwi_mean, res_p)
+    gw_ext_f = max(0.0, float(gw_ext))
+    gw_d_f = max(0.5, float(gw_depth))
+    gw_avail = max(5.0, min(100.0, 100.0 - max(0.0, gw_ext_f - 20.0) * 0.72 - max(0.0, gw_d_f - 5.0) * 1.4))
+    dep_clamped = max(-70.0, min(70.0, float(rain_dep)))
+    rn_avail = max(8.0, min(100.0, 62.0 + float(spi_6m) * 12.0 + dep_clamped * 0.14))
+
+    qty = round(max(12.0, min(98.0, 0.35 * res_p + 0.25 * surf_p + 0.25 * gw_avail + 0.15 * rn_avail)), 1)
+
+    if gw_ext_f >= 100.0 or res_p < 35.0 or qty < 48.0:
+        status = "Water Deficit"
+    elif res_p < 55.0 or surf_p < 50.0 or float(water_pct) < 1.2 or qty < 64.0 or gw_ext_f >= 80.0:
         status = "Low Water"
     else:
         status = "Normal"
 
-    score = (
-        90.0
-        - max(0.0, (turb - 0.56) * 46.0)
-        - max(0.0, (ndci - 0.01) * 95.0)
-        + (min(100.0, fill_pct) - 65.0) * 0.16
-        - max(0.0, (poll_idx - 35.0) * 0.22)
-        - max(0.0, (gw_ext - 75.0) * 0.24)
-    )
-    wqi = round(max(18.0, min(96.0, score)), 1)
-
-    if wqi < 55.0 or (gw_ext >= 100.0 and (wqi < 65.0 or fill_pct < 48.0)):
+    if qty < 48.0 or (gw_ext_f >= 100.0 and res_p < 55.0):
         risk = "High Risk"
-        rec = "Deploy sediment/algal intake treatment & restrict agricultural/urban extraction."
-    elif wqi < 72.0 or gw_ext >= 90.0:
+    elif qty < 64.0 or gw_ext_f >= 85.0:
         risk = "Moderate Risk"
-        rec = "Increase Sentinel-2 water optical monitoring & balance reservoir releases."
     else:
         risk = "Low Risk"
-        rec = "Water clarity, chlorophyll & reservoir storage are within healthy targets."
 
-    if gw_ext >= 100.0 and status == "High Turbidity":
-        rec = "Mitigate algal eutrophication (high NDCI), curtail over-exploited borewells & expand injection recharge."
-    elif gw_ext >= 100.0:
-        rec = "Severe groundwater crisis (>100% extraction): enforce borewell caps & urban recharge shafts."
+    if gw_ext_f >= 100.0 and res_p < 45.0:
+        rec = "Acute quantity crisis: enforce borewell extraction caps, emergency reservoir allocation & urban recharge shafts."
+    elif gw_ext_f >= 100.0:
+        rec = "Groundwater over-extraction (>100%): regulate pumping, mandate rainwater harvesting & expand aquifer recharge."
+    elif status == "Water Deficit":
+        rec = "Severe storage/surface deficit: curtail non-essential outflows & activate conjunctive surface-GW conservation."
     elif status == "Low Water":
-        rec = "Activate drought storage conservation & artificial groundwater recharge."
-    elif ndci >= 0.11 and status == "High Turbidity":
-        rec = "Mitigate algal eutrophication (high NDCI) & aerate reservoir intake."
+        rec = "Below-normal storage & surface spread: optimize canal scheduling & prioritize check-dam retention."
+    else:
+        rec = "Reservoir storage, surface water spread & aquifer reserves are within healthy quantity targets."
 
-    return status, wqi, risk, rec
+    return status, qty, risk, rec
+
+
+def score_real_water_quality(
+    turb: float = 0.72,
+    ndci: float = -0.05,
+    fill_pct: float = 65.0,
+    poll_idx: float = 40.0,
+    gw_ext: float = 48.0,
+    water_pct: float = 3.5,
+    jrc_max_pct: float = 0.0,
+    ndwi_mean: float = 0.0,
+    gw_depth: float = 8.0,
+    spi_6m: float = 0.0,
+    rain_dep: float = 0.0,
+) -> tuple[str, float, str, str]:
+    """Compatibility wrapper returning unified Water Quantity Index, Deficit status, risk & action."""
+    return score_real_water_quantity(
+        fill_pct=fill_pct,
+        water_pct=water_pct,
+        jrc_max_pct=jrc_max_pct,
+        ndwi_mean=ndwi_mean,
+        gw_ext=gw_ext,
+        gw_depth=gw_depth,
+        spi_6m=spi_6m,
+        rain_dep=rain_dep,
+    )

@@ -1,37 +1,37 @@
-state,district,state_type,region,latitude,longitude,ndwi_mean,ndmi_proxy,turbidity_index,water_coverage_pct,rainfall_mm,temp_c,gw_depth_mbgl,gw_extraction_pct,reservoir_name,res_storage_pct,wqi_score,last_satellite_sync
-Andhra Pradesh,Andhra Pradesh,State,South,15.9129,79.74,0.3358,0.2322,0.7657,10.4978,18.5,19.0,9.02,31.9,Polavaram & Somasila,68.0,79.2,2026-12-16 14:21:17 IST
-Arunachal Pradesh,Arunachal Pradesh,State,Northeast,28.218,94.7278,0.4299,0.2806,0.5997,2.2401,98.9,3.3,2.58,1.0,Ranganadi Hydro Reservoir,41.0,84.3,2026-12-16 14:21:17 IST
-Assam,Assam,State,Northeast,26.2006,92.9376,0.3999,0.2323,0.4714,6.3207,11.0,11.5,4.08,14.8,Kopili / Khandong Reservoir,63.8,89.8,2026-12-16 14:21:17 IST
-Bihar,Bihar,State,East,25.0961,85.3131,0.3438,0.1432,0.8486,5.7207,7.4,10.1,5.68,44.7,Indrapuri & Badua Barrage,30.5,68.0,2026-12-16 14:21:17 IST
-Chhattisgarh,Chhattisgarh,State,Central,21.2787,81.8661,0.6403,0.2247,0.6437,18.0661,4.1,12.7,6.91,43.7,Minimata Hasdeo Bango,90.0,89.6,2026-12-16 14:21:17 IST
-Goa,Goa,State,West,15.2993,74.124,0.3154,0.2405,0.6807,5.1977,3.4,20.4,4.72,27.5,Salaulim Dam,72.2,85.2,2026-12-16 14:21:17 IST
-Gujarat,Gujarat,State,West,22.2587,71.1924,0.4158,0.0907,0.6746,10.6101,0.0,17.8,11.0,52.0,Sardar Sarovar & Ukai,87.6,86.5,2026-12-16 14:21:17 IST
-Haryana,Haryana,State,North,29.0588,76.0856,0.2227,0.1294,0.7821,0.4437,0.8,10.9,15.84,134.8,Hathnikund & Kaushalya,12.7,48.2,2026-12-16 14:21:17 IST
-Himachal Pradesh,Himachal Pradesh,State,North,31.92,77.18,0.5091,0.17,0.489,18.2125,84.6,3.0,3.78,33.0,Bhakra Nangal & Pong,85.4,93.3,2026-12-16 14:21:17 IST
-Jharkhand,Jharkhand,State,East,23.6102,85.2799,0.2126,0.1346,0.7837,15.3794,10.6,9.1,7.59,28.3,Maithon & Panchet Dams,78.3,78.9,2026-12-16 14:21:17 IST
-Karnataka,Karnataka,State,South,15.3173,75.7139,0.3826,0.1058,0.6932,25.2548,0.0,19.3,9.28,66.0,Tungabhadra & KRS,67.7,82.4,2026-12-16 14:21:17 IST
-Kerala,Kerala,State,South,10.8505,76.2711,0.3027,0.2315,0.6566,8.5124,34.5,23.0,4.16,50.4,Idukki & Mullaperiyar,80.9,83.0,2026-12-16 14:21:17 IST
-Madhya Pradesh,Madhya Pradesh,State,Central,22.9734,78.6569,0.4291,0.0649,0.6133,19.6377,0.0,10.7,9.25,55.1,Indira Sagar & Bansagar,86.6,90.0,2026-12-16 14:21:17 IST
-Maharashtra,Maharashtra,State,West,19.7515,75.7139,0.5826,0.1865,0.5004,6.7904,0.0,16.0,9.34,53.5,Koyna & Jayakwadi Dams,79.1,89.6,2026-12-16 14:21:17 IST
-Manipur,Manipur,State,Northeast,24.6637,93.9063,0.313,0.1867,0.6825,10.3419,38.0,5.6,3.58,6.2,Loktak Lake & Thoubal,24.0,70.0,2026-12-16 14:21:17 IST
-Meghalaya,Meghalaya,State,Northeast,25.467,91.3662,0.4862,0.1973,0.5872,2.1334,14.4,7.0,2.91,2.8,Umiam Lake Reservoir,73.6,90.1,2026-12-16 14:21:17 IST
-Mizoram,Mizoram,State,Northeast,23.1645,92.9376,0.5336,0.31,0.4275,1.6184,84.8,7.7,2.81,2.4,Tuirial Hydro Dam,52.2,88.0,2026-12-16 14:21:17 IST
-Nagaland,Nagaland,State,Northeast,26.1584,94.5624,0.5199,0.3215,0.4444,3.4968,48.3,5.1,3.07,1.0,Doyang Reservoir,71.4,91.0,2026-12-16 14:21:17 IST
-Odisha,Odisha,State,East,20.9517,85.0985,0.4315,0.2462,0.6257,69.0948,14.1,13.3,5.49,44.2,Hirakud & Rengali,93.5,90.9,2026-12-16 14:21:17 IST
-Punjab,Punjab,State,North,31.1471,75.3412,0.6176,0.1371,0.4681,14.4289,19.6,10.6,17.79,163.9,Ranjit Sagar & Harike,69.4,65.3,2026-12-16 14:21:17 IST
-Rajasthan,Rajasthan,State,West,27.0238,74.2179,0.4529,-0.0266,0.6325,25.8367,1.1,11.6,15.87,149.7,Bisalpur & Rana Pratap,74.2,67.9,2026-12-16 14:21:17 IST
-Sikkim,Sikkim,State,Northeast,27.533,88.5122,0.1216,0.2679,0.861,0.3235,1.7,-2.1,1.35,2.1,Teesta-V Reservoir,28.9,70.4,2026-12-16 14:21:17 IST
-Tamil Nadu,Tamil Nadu,State,South,11.1271,78.6569,0.2664,0.178,0.5834,7.7551,24.7,21.3,8.49,73.8,Mettur & Bhavanisagar,49.6,60.9,2026-12-16 14:21:17 IST
-Telangana,Telangana,State,South,18.1124,79.0193,0.2767,-0.0411,0.6957,22.94,0.7,17.4,8.31,47.0,Nagarjuna Sagar & SRSP,88.2,85.2,2026-12-16 14:21:17 IST
-Tripura,Tripura,State,Northeast,23.9408,91.9882,0.3882,0.2614,0.654,9.91,48.6,10.2,4.2,8.8,Gumti Reservoir,60.6,83.6,2026-12-16 14:21:17 IST
-Uttar Pradesh,Uttar Pradesh,State,North,26.8467,80.9462,0.5342,0.2043,0.5681,13.0081,0.0,10.8,9.1,69.2,Rihand & Matatila Dams,86.7,88.7,2026-12-16 14:21:17 IST
-Uttarakhand,Uttarakhand,State,North,30.0668,79.0193,0.6403,0.2247,0.3805,7.3275,17.6,5.9,3.41,48.8,Tehri & Ramganga Dams,89.5,93.3,2026-12-16 14:21:17 IST
-West Bengal,West Bengal,State,East,23.52,87.68,0.2582,0.1375,0.7762,16.224,39.3,12.6,6.01,43.6,Kangsabati & Farakka,80.0,76.4,2026-12-16 14:21:17 IST
-Andaman & Nicobar,Andaman & Nicobar,Union Territory,Islands,11.7401,92.6586,0.5461,0.2965,0.5294,14.0873,34.1,26.3,2.22,1.3,Dhanikhari Reservoir,84.0,93.0,2026-12-16 14:21:17 IST
-Chandigarh,Chandigarh,Union Territory,North,30.7333,76.7794,0.3235,0.1047,0.8986,0.5325,37.3,11.1,11.94,84.8,Sukhna Lake Reservoir,71.0,53.2,2026-12-16 14:21:17 IST
-Dadra & Nagar Haveli & Daman & Diu,Dadra & Nagar Haveli & Daman & Diu,Union Territory,West,20.28,73.01,0.3807,0.102,0.6406,11.6842,0.0,19.2,6.95,40.9,Madhuban Dam (Damanganga),84.2,87.3,2026-12-16 14:21:17 IST
-Delhi,Delhi,Union Territory,North,28.6139,77.209,0.2008,0.0553,0.8618,1.1227,0.3,13.3,15.79,101.8,Wazirabad & Okhla Barrage,20.7,49.9,2026-12-16 14:21:17 IST
-Jammu & Kashmir,Jammu & Kashmir,Union Territory,North,34.0837,74.7973,0.5484,0.1348,0.715,1.9606,40.5,-2.8,4.88,24.3,"Salal, Baglihar & Dal",42.0,79.0,2026-12-16 14:21:17 IST
-Ladakh,Ladakh,Union Territory,North,34.1526,77.5771,0.184,-0.0941,0.8704,0.7979,0.4,-21.8,5.38,12.3,Nimoo Bazgo Reservoir,57.4,74.5,2026-12-16 14:21:17 IST
-Lakshadweep,Lakshadweep,Union Territory,Islands,10.5667,72.6417,0.3513,0.0814,0.6779,100.0,25.8,27.8,2.13,65.7,Kavaratti LTTD & Lens,98.5,83.1,2026-12-16 14:21:17 IST
-Puducherry,Puducherry,Union Territory,South,11.9416,79.8083,0.2351,0.1893,0.7482,1.7169,28.5,24.0,7.68,81.7,Ousteri & Bahour Lakes,32.3,60.8,2026-12-16 14:21:17 IST
+state,district,state_type,region,latitude,longitude,ndwi_mean,ndmi_proxy,turbidity_index,water_coverage_pct,rainfall_mm,temp_c,gw_depth_mbgl,gw_extraction_pct,reservoir_name,res_storage_pct,water_quantity_idx,water_deficit_pct,surface_water_pct,status,wqi_score,last_satellite_sync
+Andaman & Nicobar,Andaman & Nicobar,Union Territory,Islands,11.7401,92.6586,0.5461,0.2965,0.5294,14.0873,34.1,27.8,2.35,2.3,Dhanikhari Reservoir,83.9,83.1,16.9,84.0,Normal,83.1,2026-12-20 00:19 IST
+Andhra Pradesh,Andhra Pradesh,State,South,15.9129,79.74,0.3358,0.2322,0.7657,10.4978,18.5,25.3,9.05,32.3,Polavaram & Somasila,68.0,68.9,31.1,68.0,Normal,68.9,2026-12-20 00:19 IST
+Arunachal Pradesh,Arunachal Pradesh,State,Northeast,28.218,94.7278,0.4299,0.2806,0.5997,2.2401,98.9,16.3,2.83,1.1,Ranganadi Hydro Reservoir,41.0,63.8,36.2,41.0,Low Water,63.8,2026-12-20 00:19 IST
+Assam,Assam,State,Northeast,26.2006,92.9376,0.412,0.2328,0.4593,6.3137,11.0,21.6,4.04,14.7,Kopili / Khandong Reservoir,63.8,73.0,27.0,63.8,Normal,73.0,2026-12-20 00:19 IST
+Bihar,Bihar,State,East,25.0961,85.3131,0.3438,0.1432,0.8486,5.7207,7.4,21.6,5.66,44.7,Indrapuri & Badua Barrage,30.5,50.5,49.5,30.5,Water Deficit,50.5,2026-12-20 00:19 IST
+Chandigarh,Chandigarh,Union Territory,North,30.7333,76.7794,0.3235,0.1047,0.8986,0.5325,37.3,18.6,11.7,83.4,Sukhna Lake Reservoir,71.4,64.5,35.5,71.0,Low Water,64.5,2026-12-20 00:19 IST
+Chhattisgarh,Chhattisgarh,State,Central,21.2787,81.8661,0.6403,0.2247,0.6437,18.0661,4.1,22.0,6.95,44.1,Minimata Hasdeo Bango,90.0,86.3,13.7,90.0,Normal,86.3,2026-12-20 00:19 IST
+Dadra & Nagar Haveli & Daman & Diu,Dadra & Nagar Haveli & Daman & Diu,Union Territory,West,20.28,73.01,0.3807,0.102,0.6406,11.6842,0.0,26.9,6.95,41.1,Madhuban Dam (Damanganga),84.2,80.3,19.7,84.2,Normal,80.3,2026-12-20 00:19 IST
+Delhi,Delhi,Union Territory,North,28.6139,77.209,0.2008,0.0553,0.8618,1.1227,0.3,20.6,15.69,101.3,Wazirabad & Okhla Barrage,20.7,31.4,68.6,20.7,Water Deficit,31.4,2026-12-20 00:19 IST
+Goa,Goa,State,West,15.2993,74.124,0.3154,0.2405,0.6807,5.1977,3.4,26.5,4.68,27.4,Salaulim Dam,72.2,75.9,24.1,72.2,Normal,75.9,2026-12-20 00:19 IST
+Gujarat,Gujarat,State,West,22.2587,71.1924,0.4158,0.0907,0.6746,10.6101,0.0,26.1,10.98,52.0,Sardar Sarovar & Ukai,87.6,79.8,20.2,87.6,Normal,79.8,2026-12-20 00:19 IST
+Haryana,Haryana,State,North,29.0588,76.0856,0.2227,0.1294,0.7821,0.4437,0.8,21.5,15.62,133.5,Hathnikund & Kaushalya,12.7,16.6,83.4,12.7,Water Deficit,16.6,2026-12-20 00:19 IST
+Himachal Pradesh,Himachal Pradesh,State,North,31.92,77.18,0.5091,0.17,0.489,18.2125,84.6,5.7,3.83,33.5,Bhakra Nangal & Pong,85.4,88.8,11.2,85.4,Normal,88.8,2026-12-20 00:19 IST
+Jammu & Kashmir,Jammu & Kashmir,Union Territory,North,34.0837,74.7973,0.5484,0.1348,0.715,1.9606,40.5,5.3,4.79,23.9,"Salal, Baglihar & Dal",42.0,64.3,35.7,42.0,Low Water,64.3,2026-12-20 00:19 IST
+Jharkhand,Jharkhand,State,East,23.6102,85.2799,0.2126,0.1346,0.7837,15.3794,10.6,19.8,7.65,28.8,Maithon & Panchet Dams,78.3,81.7,18.3,78.3,Normal,81.7,2026-12-20 00:19 IST
+Karnataka,Karnataka,State,South,15.3173,75.7139,0.3826,0.1058,0.6932,25.2548,0.1,25.6,9.22,65.7,Tungabhadra & KRS,67.7,61.3,38.7,67.7,Low Water,61.3,2026-12-20 00:19 IST
+Kerala,Kerala,State,South,10.8505,76.2711,0.3027,0.2315,0.6566,8.5124,34.5,26.6,4.2,50.8,Idukki & Mullaperiyar,80.9,76.1,23.9,80.9,Normal,76.1,2026-12-20 00:19 IST
+Ladakh,Ladakh,Union Territory,North,34.1526,77.5771,0.184,-0.0941,0.8704,0.7979,0.4,-6.0,5.18,11.2,Nimoo Bazgo Reservoir,57.4,72.7,27.3,57.4,Low Water,72.7,2026-12-20 00:19 IST
+Lakshadweep,Lakshadweep,Union Territory,Islands,10.5667,72.6417,0.3513,0.0814,0.6779,92.0,25.8,25.5,2.11,65.7,Kavaratti LTTD & Lens,92.0,80.6,19.4,92.0,Normal,80.6,2026-12-20 00:19 IST
+Madhya Pradesh,Madhya Pradesh,State,Central,22.9734,78.6569,0.4291,0.0649,0.6133,19.6377,0.0,22.0,9.44,56.4,Indira Sagar & Bansagar,86.6,81.2,18.8,86.6,Normal,81.2,2026-12-20 00:19 IST
+Maharashtra,Maharashtra,State,West,19.7515,75.7139,0.5826,0.1865,0.5004,6.7904,0.0,24.8,9.37,53.8,Koyna & Jayakwadi Dams,79.1,74.7,25.3,79.1,Normal,74.7,2026-12-20 00:19 IST
+Manipur,Manipur,State,Northeast,24.6637,93.9063,0.313,0.1867,0.6825,10.3419,38.0,18.6,3.49,5.8,Loktak Lake & Thoubal,24.0,52.8,47.2,24.0,Water Deficit,52.8,2026-12-20 00:19 IST
+Meghalaya,Meghalaya,State,Northeast,25.467,91.3662,0.5107,0.1993,0.5683,2.1287,14.4,16.9,3.06,3.9,Umiam Lake Reservoir,73.3,80.6,19.4,73.4,Normal,80.6,2026-12-20 00:19 IST
+Mizoram,Mizoram,State,Northeast,23.1645,92.9376,0.5336,0.31,0.4275,1.6184,84.8,20.0,2.8,2.5,Tuirial Hydro Dam,52.2,69.4,30.6,52.2,Low Water,69.4,2026-12-20 00:19 IST
+Nagaland,Nagaland,State,Northeast,26.1584,94.5624,0.5199,0.3215,0.4444,3.4968,48.3,16.7,3.21,1.8,Doyang Reservoir,71.4,82.0,18.0,71.4,Normal,82.0,2026-12-20 00:19 IST
+Odisha,Odisha,State,East,20.9517,85.0985,0.4315,0.2462,0.6257,69.0948,14.1,23.4,5.39,43.7,Hirakud & Rengali,93.5,89.4,10.6,93.5,Normal,89.4,2026-12-20 00:19 IST
+Puducherry,Puducherry,Union Territory,South,11.9416,79.8083,0.2351,0.1893,0.7482,1.7169,28.5,26.4,7.51,80.7,Ousteri & Bahour Lakes,32.3,38.8,61.2,32.3,Water Deficit,38.8,2026-12-20 00:19 IST
+Punjab,Punjab,State,North,31.1471,75.3412,0.6176,0.1371,0.4681,14.4289,19.6,20.2,17.61,162.9,Ranjit Sagar & Harike,69.4,53.1,46.9,69.4,Water Deficit,53.1,2026-12-20 00:19 IST
+Rajasthan,Rajasthan,State,West,27.0238,74.2179,0.4529,-0.0266,0.6325,25.8367,1.1,22.6,15.65,148.4,Bisalpur & Rana Pratap,74.2,51.4,48.6,74.2,Water Deficit,51.4,2026-12-20 00:19 IST
+Sikkim,Sikkim,State,Northeast,27.533,88.5122,0.1216,0.2679,0.861,0.3235,1.7,4.3,1.4,2.5,Teesta-V Reservoir,28.8,54.6,45.4,28.9,Water Deficit,54.6,2026-12-20 00:19 IST
+Tamil Nadu,Tamil Nadu,State,South,11.1271,78.6569,0.2664,0.178,0.5834,7.7551,24.6,25.9,8.53,74.2,Mettur & Bhavanisagar,49.6,51.1,48.9,49.6,Low Water,51.1,2026-12-20 00:19 IST
+Telangana,Telangana,State,South,18.1124,79.0193,0.2767,-0.0411,0.6957,22.94,0.7,25.0,8.23,46.6,Nagarjuna Sagar & SRSP,88.2,80.7,19.3,88.2,Normal,80.7,2026-12-20 00:19 IST
+Tripura,Tripura,State,Northeast,23.9408,91.9882,0.3882,0.2614,0.654,9.91,48.6,23.2,4.21,9.0,Gumti Reservoir,60.7,72.4,27.6,60.6,Normal,72.4,2026-12-20 00:19 IST
+Uttar Pradesh,Uttar Pradesh,State,North,26.8467,80.9462,0.5342,0.2043,0.5681,13.0081,0.0,21.4,8.98,68.6,Rihand & Matatila Dams,86.7,79.2,20.8,86.7,Normal,79.2,2026-12-20 00:19 IST
+Uttarakhand,Uttarakhand,State,North,30.0668,79.0193,0.6403,0.2247,0.3805,7.3275,17.6,13.2,3.58,50.0,Tehri & Ramganga Dams,89.5,86.5,13.5,89.5,Normal,86.5,2026-12-20 00:19 IST
+West Bengal,West Bengal,State,East,23.52,87.68,0.2582,0.1375,0.7762,16.224,39.3,23.7,6.06,44.0,Kangsabati & Farakka,80.0,81.1,18.9,80.0,Normal,81.1,2026-12-20 00:19 IST

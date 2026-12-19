@@ -15,17 +15,17 @@
   <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
 
   <link rel="stylesheet" href="./vendor/leaflet.css" />
-  <link rel="stylesheet" href="./styles/liquid-glass.css?v=183" />
+  <link rel="stylesheet" href="./styles/liquid-glass.css?v=184" />
 
-  <script src="./js/boot.js?v=183"></script>
+  <script src="./js/boot.js?v=184"></script>
   <script defer src="./vendor/leaflet.js"></script>
   <script defer src="./vendor/chart.umd.min.js"></script>
   <script defer src="./tiles/manifest.js"></script>
-  <script defer src="./data.js?v=183"></script>
-  <script defer src="./ml_data.js?v=183"></script>
-  <script defer src="./districts_data.js?v=183"></script>
-  <script defer src="./js/app.js?v=183"></script>
-  <script defer src="./aquatwin_assistant.js?v=183"></script>
+  <script defer src="./data.js?v=184"></script>
+  <script defer src="./ml_data.js?v=184"></script>
+  <script defer src="./districts_data.js?v=184"></script>
+  <script defer src="./js/app.js?v=184"></script>
+  <script defer src="./aquatwin_assistant.js?v=184"></script>
 </head>
 <body class="at-glass-mode-regular">
   <div id="app-shell">
@@ -102,10 +102,10 @@
           </div>
         </div>
 
-        <!-- 2. 2x2 KPI Grid (Exact Screenshot Labels: Avg AI WQI, Normal, High Turbidity, Low Water) -->
+        <!-- 2. 2x2 KPI Grid (Water Quantity KPIs: Avg Water Qty, Normal, Water Deficit, Low Water) -->
         <div class="dash-grid" id="dash-kpis">
           <div class="dash-tile lg-panel">
-            <small>Avg AI WQI</small>
+            <small>Avg Water Qty</small>
             <strong class="tabular" id="dash-kpi-wqi">-</strong>
           </div>
           <div class="dash-tile lg-panel">
@@ -113,7 +113,7 @@
             <strong class="tabular" id="dash-kpi-safe">-</strong>
           </div>
           <div class="dash-tile lg-panel">
-            <small class="lbl-red">High Turbidity</small>
+            <small class="lbl-red">Water Deficit</small>
             <strong class="tabular" id="dash-kpi-high">-</strong>
           </div>
           <div class="dash-tile lg-panel">
@@ -122,10 +122,10 @@
           </div>
         </div>
 
-        <!-- 3. Water Stress Distribution -->
+        <!-- 3. Water Quantity Distribution -->
         <div class="ios-card dash-sec lg-panel">
           <div class="dash-sec-title">
-            <span>Water Stress Distribution</span>
+            <span>Water Quantity Distribution</span>
             <span id="dash-total" class="tabular at-cyan-txt">36 States &amp; UTs</span>
           </div>
           <div class="dash-bar">
@@ -135,7 +135,7 @@
           </div>
           <div class="dash-leg">
             <span id="leg-safe" class="tabular" style="color:#34d399;">Normal: 0</span>
-            <span id="leg-crit" class="tabular" style="color:#f87171;">High Turbidity: 0</span>
+            <span id="leg-crit" class="tabular" style="color:#f87171;">Water Deficit: 0</span>
             <span id="leg-mod" class="tabular" style="color:#fbbf24;">Low Water: 0</span>
           </div>
         </div>
@@ -149,9 +149,9 @@
           <div id="dash-watch"></div>
         </div>
 
-        <!-- 5. Real-Time State Health (%) -->
+        <!-- 5. Real-Time Water Quantity (%) -->
         <div class="ios-card lg-panel" id="at-rt-panel">
-          <div class="at-rt-title">Real-Time State Health (%)</div>
+          <div class="at-rt-title">Real-Time Water Quantity (%)</div>
           <div class="at-rt-sub" id="at-rt-sub">All 36 States &amp; UTs • India Avg: --% • Turn Demo ON to auto-play</div>
           <div class="at-rt-ticker" id="at-rt-ticker-btn" role="button" tabindex="0">
             <span id="at-rt-ticker-left">❚❚ Demo OFF • India Overview</span>
@@ -187,9 +187,9 @@
       <!-- ==================== VIEW 2: STATES & UTs ==================== -->
       <section id="view-list" class="view" aria-label="States and UTs Directory">
         <div class="stats">
-          <div class="stat-card lg-panel"><span>Avg AI WQI</span><h2 id="avgWqi" class="tabular" style="color:#38bdf8">-</h2></div>
+          <div class="stat-card lg-panel"><span>Avg Water Qty</span><h2 id="avgWqi" class="tabular" style="color:#38bdf8">-</h2></div>
           <div class="stat-card lg-panel"><span>Normal</span><h2 id="normalCount" class="tabular" style="color:#22c55e">-</h2></div>
-          <div class="stat-card lg-panel"><span style="color:#f87171;">High Turbidity</span><h2 id="highCount" class="tabular" style="color:#ef4444">-</h2></div>
+          <div class="stat-card lg-panel"><span style="color:#f87171;">Water Deficit</span><h2 id="highCount" class="tabular" style="color:#ef4444">-</h2></div>
           <div class="stat-card lg-panel"><span>Low Water</span><h2 id="lowCount" class="tabular" style="color:#f59e0b">-</h2></div>
         </div>
 
@@ -211,7 +211,7 @@
             <select id="statusFilter" aria-label="Filter by status">
               <option value="ALL">All</option>
               <option value="Normal">Normal</option>
-              <option value="High Turbidity">High Turb</option>
+              <option value="Water Deficit">Water Deficit</option>
               <option value="Low Water">Low Water</option>
             </select>
           </div>
@@ -295,8 +295,8 @@
 
           <div class="at-sheet-scroll" id="at-sheet-scroll">
             <div class="at-telemetry-4">
-              <div class="at-t-pill"><small>Live WQI</small><strong id="sheet-wqi" class="tabular">--</strong></div>
-              <div class="at-t-pill"><small>Turbidity</small><strong id="sheet-turb" class="tabular">--</strong></div>
+              <div class="at-t-pill"><small>Quantity</small><strong id="sheet-wqi" class="tabular">--</strong></div>
+              <div class="at-t-pill"><small>Surface %</small><strong id="sheet-turb" class="tabular">--</strong></div>
               <div class="at-t-pill"><small>GW Depth</small><strong id="sheet-gw" class="tabular">--</strong></div>
               <div class="at-t-pill"><small>Reservoir</small><strong id="sheet-res" class="tabular">--</strong></div>
             </div>
@@ -376,8 +376,8 @@
             <input id="tempSlider" type="range" min="-3" max="5" step="0.5" value="0" aria-label="Temperature Change" />
           </div>
           <div class="slider-row">
-            <div class="slider-top"><span>Pollution Load</span><b id="pollVal" class="tabular">0%</b></div>
-            <input id="pollSlider" type="range" min="-30" max="50" value="0" aria-label="Pollution Load" />
+            <div class="slider-top"><span>Extraction Demand</span><b id="pollVal" class="tabular">0%</b></div>
+            <input id="pollSlider" type="range" min="-30" max="50" value="0" aria-label="Extraction Demand" />
           </div>
         </div>
 
@@ -393,9 +393,9 @@
         <!-- What-If Projected Telemetry + AI Recommendation + 6M Trend -->
         <div class="ios-card lg-panel">
           <div class="metrics-grid">
-            <div class="m-box"><small>Water Safety Score</small><strong id="simWqi" class="tabular">-</strong></div>
-            <div class="m-box"><small>Risk Level</small><strong id="simRisk" class="tabular">-</strong></div>
-            <div class="m-box"><small>Turbidity Index</small><strong id="simTurb" class="tabular">-</strong></div>
+            <div class="m-box"><small>Water Quantity Index</small><strong id="simWqi" class="tabular">-</strong></div>
+            <div class="m-box"><small>Quantity Status</small><strong id="simRisk" class="tabular">-</strong></div>
+            <div class="m-box"><small>Water Deficit</small><strong id="simTurb" class="tabular">-</strong></div>
             <div class="m-box"><small>Water Coverage</small><strong id="simWater" class="tabular">-</strong></div>
           </div>
         </div>
@@ -410,7 +410,7 @@
 
         <div class="ios-card lg-panel">
           <div class="dash-sec-title">
-            <span id="sim-chart-title">6-Month Water Trend</span>
+            <span id="sim-chart-title">6-Month Quantity Trend</span>
             <span class="tabular at-cyan-txt" style="font-size:11.5px;" id="sim-chart-badge">LSTM +1M / +6M</span>
           </div>
           <div class="at-horizon-pills" id="sim-horizon-segs" style="margin-bottom:12px;">
