@@ -2928,30 +2928,38 @@
     }
 
     function renderPickerRowsHtml(list) {
+      if (!list.length) {
+        return '<div class="at-picker-row" style="justify-content:center;color:var(--label-secondary);">No matching state or district found</div>';
+      }
       return list.map(function (d) {
         var act = selected && isSameLocation(selected, d);
         var col = statusColor(d.status);
         var itemScope = d.parent_state || 'INDIA';
         var hasPack = !d.parent_state && stateDistrictPacks[d.district];
-        var label = d.parent_state ? (d.district + ' • ' + d.parent_state) : d.district;
+        var subLine = d.parent_state ? d.parent_state : (d.river_basin ? (d.river_basin + ' Basin') : '');
         return '<button type="button" class="at-picker-row' + (act ? ' active' : '') + '" data-pick-dist="' + window.atEscapeHtml(d.district) + '" data-pick-item-scope="' + window.atEscapeHtml(itemScope) + '">' +
-          '<span style="display:flex;align-items:center;gap:8px;min-width:0;">' +
-            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + window.atEscapeHtml(label) + '</span>' +
-            (hasPack ? ('<span role="button" tabindex="0" class="at-picker-dist-pill" data-pick-drill="' + window.atEscapeHtml(d.district) + '">' + hasPack.length + ' Dist &rsaquo;</span>') : '') +
+          '<span class="at-picker-left">' +
+            '<span class="at-picker-name">' + window.atEscapeHtml(d.district) + '</span>' +
+            (subLine ? '<span class="at-picker-meta">' + window.atEscapeHtml(subLine) + '</span>' : '') +
           '</span>' +
-          '<span class="tabular" style="font-size:12.5px;color:' + col + ';font-weight:700;flex-shrink:0;">' + d.xgb_wqi.toFixed(1) + '</span>' +
+          '<span class="at-picker-right">' +
+            (hasPack ? ('<span role="button" tabindex="0" class="at-picker-dist-pill" data-pick-drill="' + window.atEscapeHtml(d.district) + '">' + hasPack.length + ' ' + distNoun(hasPack.length) + ' &rsaquo;</span>') : '') +
+            '<span class="tabular" style="font-size:13px;color:' + col + ';font-weight:800;min-width:34px;text-align:right;">' + d.xgb_wqi.toFixed(1) + '</span>' +
+          '</span>' +
         '</button>';
       }).join('');
     }
 
     function buildPickerBody(sc, qStr) {
       var bar =
-        '<input id="at-picker-search" class="lg-input" type="text" value="' + window.atEscapeHtml(qStr || '') + '" placeholder="Search ' + districts.length + ' States & UTs or any of ' + totalD + ' districts..." style="width:100%;margin-bottom:8px;" />' +
-        '<div class="at-scope-strip" id="at-picker-scope-strip" style="padding:0 0 8px;">' +
-          '<button type="button" class="at-scope-chip lg-clear' + (sc === 'INDIA' ? ' active' : '') + '" data-pick-scope="INDIA">India (' + districts.length + ')</button>' +
-          orderedStates.map(function (st) {
-            return '<button type="button" class="at-scope-chip lg-clear' + (sc === st ? ' active' : '') + '" data-pick-scope="' + window.atEscapeHtml(st) + '">' + window.atEscapeHtml(st) + ' (' + stateDistrictPacks[st].length + ')</button>';
-          }).join('') +
+        '<div class="at-picker-sticky">' +
+          '<input id="at-picker-search" class="lg-input" type="text" value="' + window.atEscapeHtml(qStr || '') + '" placeholder="Search ' + districts.length + ' States & UTs or any of ' + totalD + ' districts..." style="width:100%;" />' +
+          '<div class="at-scope-strip" id="at-picker-scope-strip">' +
+            '<button type="button" class="at-scope-chip lg-clear' + (sc === 'INDIA' ? ' active' : '') + '" data-pick-scope="INDIA">India (' + districts.length + ')</button>' +
+            orderedStates.map(function (st) {
+              return '<button type="button" class="at-scope-chip lg-clear' + (sc === st ? ' active' : '') + '" data-pick-scope="' + window.atEscapeHtml(st) + '">' + window.atEscapeHtml(st) + ' (' + stateDistrictPacks[st].length + ')</button>';
+            }).join('') +
+          '</div>' +
         '</div>';
       return bar + '<div id="at-picker-rows">' + renderPickerRowsHtml(filterPickerList(sc, qStr)) + '</div>';
     }
@@ -2964,10 +2972,24 @@
           ? (districts.length + ' States & UTs • ' + totalD + ' Districts')
           : (scCnt + ' ' + sc + ' ' + distNoun(scCnt));
       }
+      document.querySelectorAll('#at-picker-scope-strip [data-pick-scope]').forEach(function (ch) {
+        ch.classList.toggle('active', ch.getAttribute('data-pick-scope') === sc);
+      });
       var actChip = document.querySelector('#at-picker-scope-strip .at-scope-chip.active');
       if (actChip && actChip.scrollIntoView) {
         try { actChip.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) {}
       }
+    }
+
+    function refreshPickerListOnly(resetScroll) {
+      var wrap = document.getElementById('at-picker-rows');
+      if (wrap) {
+        wrap.innerHTML = renderPickerRowsHtml(filterPickerList(pickScope, pickQ));
+        if (resetScroll) wrap.scrollTop = 0;
+      }
+      var sInp = document.getElementById('at-picker-search');
+      if (sInp && sInp.value !== pickQ) sInp.value = pickQ;
+      updatePickerSubtitle(pickScope);
     }
 
     var pickInitCnt = stateDistrictPacks[pickScope] ? stateDistrictPacks[pickScope].length : 0;
@@ -2975,15 +2997,15 @@
       ? (districts.length + ' States & UTs • ' + totalD + ' Districts')
       : (pickInitCnt + ' ' + pickScope + ' ' + distNoun(pickInitCnt));
     openSystemSheet('Select Location', subText, buildPickerBody(pickScope, pickQ));
+    var pickBody = document.querySelector('#at-sheet .at-modal-body');
+    if (pickBody) pickBody.classList.add('at-picker-body');
     updatePickerSubtitle(pickScope);
 
-    var pickBody = document.querySelector('#at-sheet .at-modal-body');
     if (pickBody) {
       pickBody.addEventListener('input', function (e) {
         if (e.target && e.target.id === 'at-picker-search') {
           pickQ = e.target.value || '';
-          var wrap = document.getElementById('at-picker-rows');
-          if (wrap) wrap.innerHTML = renderPickerRowsHtml(filterPickerList(pickScope, pickQ));
+          refreshPickerListOnly(true);
         }
       });
       pickBody.addEventListener('click', function (e) {
@@ -2993,8 +3015,7 @@
           triggerHaptic('LIGHT');
           pickScope = drillEl.getAttribute('data-pick-drill');
           pickQ = '';
-          pickBody.innerHTML = buildPickerBody(pickScope, pickQ);
-          updatePickerSubtitle(pickScope);
+          refreshPickerListOnly(true);
           return;
         }
         var scBtn = e.target && e.target.closest ? e.target.closest('[data-pick-scope]') : null;
@@ -3002,8 +3023,7 @@
           triggerHaptic('LIGHT');
           pickScope = scBtn.getAttribute('data-pick-scope');
           pickQ = '';
-          pickBody.innerHTML = buildPickerBody(pickScope, pickQ);
-          updatePickerSubtitle(pickScope);
+          refreshPickerListOnly(true);
           return;
         }
         var row = e.target && e.target.closest ? e.target.closest('[data-pick-dist]') : null;
