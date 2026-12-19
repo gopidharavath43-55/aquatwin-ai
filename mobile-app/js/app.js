@@ -18,7 +18,7 @@
   var EXPECTED_FP = 'db31fb715b30fa29b03786e1b35ecc572986b8d0c30f629d5ecf8c8956afa4c8';
   var GEE_LIVE_ENDPOINT = 'http://127.0.0.1:8000';
   var GEE_POLL_MS = 60000;
-  var BAKED_VERSION = window.AQUATWIN_VERSION || '1.150';
+  var BAKED_VERSION = window.AQUATWIN_VERSION || '1.171';
   var DB_NAME = 'AquaTwinVaultDB';
   var DB_VERSION = 1;
   var MERGED_STORAGE_KEY = 'aquatwin_merged_records_v1';
@@ -27,29 +27,39 @@
   /* ------------------------------------------------------------------------
      1. Security, Sanitization & Integrity Lock (AQUATWIN_RUNTIME_SECURITY_START)
      ------------------------------------------------------------------------ */
-  window.atEscapeHtml = function (str) {
+  function defineLockedHelper(name, fn) {
+    try {
+      if (!Object.prototype.hasOwnProperty.call(window, name)) {
+        Object.defineProperty(window, name, { value: fn, writable: false, configurable: false });
+      }
+    } catch (e) {
+      if (!window[name]) window[name] = fn;
+    }
+  }
+
+  defineLockedHelper('atEscapeHtml', function (str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-  };
+  });
 
-  window.atSafeJsonParse = function (raw) {
+  defineLockedHelper('atSafeJsonParse', function (raw) {
     return JSON.parse(raw, function (k, v) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') return undefined;
       return v;
     });
-  };
+  });
 
-  window.atIsTrustedApkUrl = function (url) {
+  defineLockedHelper('atIsTrustedApkUrl', function (url) {
     try {
       var u = new URL(String(url || ''));
       return u.protocol === 'https:' && u.hostname === 'github.com' &&
         u.pathname.indexOf('/gopidharavath43-55/aquatwin-ai/releases/') === 0;
     } catch (e) { return false; }
-  };
+  });
 
   function deepFreeze(obj, seen) {
     if (!obj || typeof obj !== 'object') return obj;
@@ -3817,6 +3827,8 @@
       if (window.atOpenAssistantForDistrict) window.atOpenAssistantForDistrict('Best AI recommendations across all 36 Indian States and UTs');
     });
     updateSimChartTitle();
+    var simResetBtn = document.getElementById('sim-reset-btn');
+    if (simResetBtn) simResetBtn.addEventListener('click', resetSliders);
     var simBestBtn = document.getElementById('sim-apply-best');
     if (simBestBtn) simBestBtn.addEventListener('click', applyOptimalPlan);
     var seeAllBtn = document.getElementById('dash-see-all');

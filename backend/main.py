@@ -57,6 +57,8 @@ except Exception as _at_zt_err:
 
 # 2. Strict CORS allowlist (no wildcard "*")
 ALLOWED_ORIGINS = [
+    "https://www-gold-five.vercel.app",
+    "https://www-gopi-e215.vercel.app",
     "https://aquatwin-ai.vercel.app",
     "https://localhost",
     "capacitor://localhost",
@@ -75,7 +77,7 @@ app.add_middleware(
     allow_origin_regex=r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "Authorization", "X-App-Client"],
+    allow_headers=["Content-Type", "Authorization", "X-App-Client", "X-API-Key", "X-AquaTwin-Timestamp", "X-AquaTwin-Signature"],
 )
 
 # 3. Burst & DDoS rate limiting
@@ -268,28 +270,44 @@ def get_live_gee(request: Request):
     return get_live_snapshot()
 
 
+_ACTIVE_SSE_STREAMS = 0
+_MAX_SSE_STREAMS = 32
+_MAX_SSE_LIFETIME_SEC = 1800.0
+
+
 @app.get("/live-gee/stream")
 @limiter.limit("30/minute")
 async def stream_live_gee(request: Request):
     """Server-Sent Events push stream for automatic background GEE telemetry updates."""
+    global _ACTIVE_SSE_STREAMS
+    if _ACTIVE_SSE_STREAMS >= _MAX_SSE_STREAMS:
+        raise HTTPException(status_code=429, detail="Live stream capacity reached. Please retry shortly.")
     from backend.gee_live import get_live_snapshot, wait_for_update
+    import time as _sse_time
+
+    _ACTIVE_SSE_STREAMS += 1
 
     async def event_gen():
-        snap = await run_in_threadpool(get_live_snapshot)
-        last_seen = int(snap.get("sync_count") or 0)
-        yield f"data: {json.dumps(snap, separators=(',', ':'))}\n\n"
-        while True:
-            if await request.is_disconnected():
-                break
-            changed, next_snap = await run_in_threadpool(wait_for_update, last_seen, 22.0)
-            if await request.is_disconnected():
-                break
-            if changed:
-                last_seen = int(next_snap.get("sync_count") or last_seen)
-                yield f"data: {json.dumps(next_snap, separators=(',', ':'))}\n\n"
-            else:
-                yield ": keepalive\n\n"
-            await asyncio.sleep(0.1)
+        global _ACTIVE_SSE_STREAMS
+        started = _sse_time.monotonic()
+        try:
+            snap = await run_in_threadpool(get_live_snapshot)
+            last_seen = int(snap.get("sync_count") or 0)
+            yield f"data: {json.dumps(snap, separators=(',', ':'))}\n\n"
+            while (_sse_time.monotonic() - started) < _MAX_SSE_LIFETIME_SEC:
+                if await request.is_disconnected():
+                    break
+                changed, next_snap = await run_in_threadpool(wait_for_update, last_seen, 22.0)
+                if await request.is_disconnected():
+                    break
+                if changed:
+                    last_seen = int(next_snap.get("sync_count") or last_seen)
+                    yield f"data: {json.dumps(next_snap, separators=(',', ':'))}\n\n"
+                else:
+                    yield ": keepalive\n\n"
+                await asyncio.sleep(0.1)
+        finally:
+            _ACTIVE_SSE_STREAMS = max(0, _ACTIVE_SSE_STREAMS - 1)
 
     return StreamingResponse(
         event_gen(),
@@ -329,10 +347,13 @@ def get_districts(request: Request):
 @app.get("/states/{state_name}/districts")
 @limiter.limit("30/minute")
 def get_state_districts(state_name: str, request: Request):
+    clean_state = state_name.strip()
+    if not _CLOUD_DISTRICT_RE.match(clean_state):
+        raise HTTPException(status_code=400, detail="Invalid state parameter format.")
     from backend.gee_live import get_live_snapshot
     snap = get_live_snapshot()
     by_state = snap.get("districts_by_state") or {}
-    key_l = state_name.strip().lower()
+    key_l = clean_state.lower()
     matched_name = next((k for k in by_state if k.lower() == key_l), None)
     if not matched_name:
         raise HTTPException(status_code=404, detail="District pack not found for requested state.")

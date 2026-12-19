@@ -1,16 +1,16 @@
 {
   "schema": "aquatwin-hmac-sha256-v1",
-  "sealed_at_utc": "2026-12-19T18:10:29Z",
+  "sealed_at_utc": "2026-12-19T18:27:27Z",
   "file_count": 33,
-  "hmac_sha256": "59a0f840b9eacb16c2f35328466517810ac291c4b2e51081974739ac63229263",
+  "hmac_sha256": "b4510912703beebe240e30569d35bfa8f46e0206d989211b3ded95a6882d9fdc",
   "files": {
     "backend/main.py": {
-      "sha256": "f33bb689335523aed5c043e8c518c6c23701bd6a4d8b4874ee00326426c71a66",
-      "bytes": 17270
+      "sha256": "8a2cd091c1ccffd63a26167c26d3db3153a034f2a78281cac1123ece810c3efe",
+      "bytes": 18207
     },
     "backend/zero_trust_shield.py": {
-      "sha256": "c9c81e29c63b60d434cc9f2571875ab21f6043563f1b7222429e7909f2d0b52f",
-      "bytes": 9625
+      "sha256": "4b57785cd1494f4149c8c40d263910bcd729b0a33338fcaf7c71c3e6d5151d07",
+      "bytes": 11184
     },
     "data/all_india_districts_live.csv": {
       "sha256": "1ad1dd73a38c7009ba462e306fc76cabd471cce5d38a1c367d65b36aecdf39a5",
@@ -33,8 +33,8 @@
       "bytes": 230031
     },
     "ml/api_server.py": {
-      "sha256": "24e1d372008a0cd68e31d6fd192945d91180de1cf42a3ac3e0e910b53a96d9d6",
-      "bytes": 15947
+      "sha256": "2d4879c8bbf098d56416388c890659e3c5483e8a8b06b61cdc5a48aed76d72d3",
+      "bytes": 17588
     },
     "ml/aquatwin_dl_v2.pt": {
       "sha256": "102ba243a3098090ca4149fbf6feced3f67e2d97bf62d78f65e8bb7db55dc791",
@@ -105,8 +105,8 @@
       "bytes": 69619
     },
     "mobile-app/index.html": {
-      "sha256": "a2a21fc06dbbd00facda66021421f7f5d31233bb8f2de2157a701c290d07f45f",
-      "bytes": 32502
+      "sha256": "15a527293c77b5aa76d85ee255c54fc4d337d2476a8afb3bd6fb1dbc97af5519",
+      "bytes": 31993
     },
     "mobile-app/ml_data.js": {
       "sha256": "d10e32da5b8d669d0634af39c33e005d5025026d79a59a3fbbf79b6f1ba5e4c5",
@@ -117,24 +117,24 @@
       "bytes": 69619
     },
     "mobile-app/www/index.html": {
-      "sha256": "a2a21fc06dbbd00facda66021421f7f5d31233bb8f2de2157a701c290d07f45f",
-      "bytes": 32502
+      "sha256": "15a527293c77b5aa76d85ee255c54fc4d337d2476a8afb3bd6fb1dbc97af5519",
+      "bytes": 31993
     },
     "mobile-app/www/ml_data.js": {
       "sha256": "d10e32da5b8d669d0634af39c33e005d5025026d79a59a3fbbf79b6f1ba5e4c5",
       "bytes": 1822683
     },
     "mobile-app/www/sw.js": {
-      "sha256": "fc9dc69cec2771e0c70cef6d02613e86a089c2f0c346abb6ad46cd66dd351c97",
-      "bytes": 3878
+      "sha256": "75ab0d05e0101efd26d91f124b42344d32013ad9349f8813272f3f0401048412",
+      "bytes": 4124
     },
     "mobile-app/www/vercel.json": {
-      "sha256": "ee61e1a70f5fe684e936acae2bc9f80ead8b7166a98f8a100c48e3e18bf92e43",
-      "bytes": 1716
+      "sha256": "ca8de658ebc59559b453d3d476294a72aa732ed482d82a9530abff9d9477485e",
+      "bytes": 1804
     },
     "vercel.json": {
-      "sha256": "d95f32a5374f3cc4f87519f6988fc3d1b61d927e989cd544e48fc4f35dba0953",
-      "bytes": 1905
+      "sha256": "bb350991ab2058a995e635f9307a00f2cdb3a9ec259373932081a97fcf5b9214",
+      "bytes": 1997
     }
   }
 }

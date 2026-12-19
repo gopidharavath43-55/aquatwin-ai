@@ -1,8 +1,9 @@
-const APP_CACHE = 'aquatwin-ios27-liquid-v29';
-const TILE_CACHE = 'aquatwin-tiles-v14';
+const APP_CACHE = 'aquatwin-ios27-liquid-v30';
+const TILE_CACHE = 'aquatwin-tiles-v15';
 const MAX_TILES = 4000;
 const BLANK_TILE_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 const IS_LOCAL_HTTP = self.location.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/i.test(self.location.hostname);
+const TRUSTED_TILE_HOST_RE = /(?:^|\.)(?:arcgisonline\.com|openstreetmap\.org|cartocdn\.com)$/i;
 let tileWriteCount = 0;
 
 function blankTileResponse() {
@@ -21,6 +22,7 @@ self.addEventListener('install', (e) => {
         './',
         './index.html',
         './styles/liquid-glass.css',
+        './js/boot.js',
         './js/app.js',
         './aquatwin_assistant.js',
         './data.js',
@@ -63,14 +65,16 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  if (url.pathname.includes('/tiles/') || url.hostname.includes('arcgisonline.com') || url.hostname.includes('openstreetmap.org')) {
+  const isAllowedTile = (url.origin === self.location.origin && url.pathname.includes('/tiles/')) ||
+    (url.protocol === 'https:' && TRUSTED_TILE_HOST_RE.test(url.hostname));
+  if (isAllowedTile) {
     e.respondWith(
       caches.open(TILE_CACHE).then(async (cache) => {
         const hit = await cache.match(req);
         if (hit) return hit;
         try {
           const resp = await fetch(req);
-          if (resp && (resp.ok || resp.type === 'opaque')) {
+          if (resp && (resp.status === 200 || resp.type === 'opaque')) {
             cache.put(req, resp.clone());
             tileWriteCount++;
             if (tileWriteCount % 40 === 0) {
@@ -93,7 +97,7 @@ self.addEventListener('fetch', (e) => {
     if (isHtml) {
       e.respondWith(
         fetch(req).then((resp) => {
-          if (resp && resp.ok) {
+          if (resp && resp.status === 200 && resp.type === 'basic') {
             caches.open(APP_CACHE).then((c) => c.put(req, resp.clone())).catch(() => {});
           }
           return resp;
@@ -108,7 +112,7 @@ self.addEventListener('fetch', (e) => {
         if (cached) return cached;
         try {
           const resp = await fetch(req);
-          if (resp && (resp.ok || resp.type === 'opaque')) cache.put(req, resp.clone());
+          if (resp && resp.status === 200 && resp.type === 'basic') cache.put(req, resp.clone());
           return resp;
         } catch (err) {
           return Response.error();

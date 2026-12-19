@@ -6,6 +6,7 @@ import android.view.Display;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
@@ -55,11 +56,13 @@ public class MainActivity extends BridgeActivity {
                     ws.setOffscreenPreRaster(true);
                 }
                 ws.setAllowFileAccess(false);
+                ws.setAllowContentAccess(false);
                 ws.setAllowFileAccessFromFileURLs(false);
                 ws.setAllowUniversalAccessFromFileURLs(false);
                 ws.setGeolocationEnabled(false);
                 ws.setSaveFormData(false);
                 ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false);
             }
         } catch (Exception ignored) {
         }

@@ -1,8 +1,8 @@
 {
-  "version": "1.170",
-  "version_code": 170,
+  "version": "1.171",
+  "version_code": 171,
   "apk_url": "https://github.com/gopidharavath43-55/aquatwin-ai/releases/latest/download/AquaTwin-AI.apk",
-  "notes": "\u2022 120Hz scrolling & GPU compositing upgrade across mobile & web (removed per-row blur readbacks)\n\u2022 Redesigned Select Location modal: sticky header/search/chips, faded chip rail, grouped rows, safe-area padding\n\u2022 Official LGD All-India coverage (36 States & UTs, 790 districts) + touch slider + live background sync",
+  "notes": "\u2022 Tightened end-to-end app security: zero-inline strict CSP (script-src 'self') across Web & Android WebView\n\u2022 Hardened Zero-Trust API (anti-proxy-spoof rate limiter, weights_only model guard, strict ML CORS & bounds)\n\u2022 Prototype-safe local vault JSON parsing & locked third-party WebView cookies / content access\n\u2022 120Hz scrolling + sticky Select Location modal + 36 States & UTs / 790 districts",
   "force": false,
-  "updated_at": "2026-12-19 23:25 IST"
+  "updated_at": "2026-12-20 00:05 IST"
 }

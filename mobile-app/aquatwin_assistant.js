@@ -119,8 +119,13 @@
 
   function loadHistory() {
     try {
-      var a = JSON.parse(localStorage.getItem(QA_HIST_KEY) || '[]');
-      if (Array.isArray(a)) return a;
+      var raw = localStorage.getItem(QA_HIST_KEY) || '[]';
+      var a = window.atSafeJsonParse ? window.atSafeJsonParse(raw) : JSON.parse(raw);
+      if (Array.isArray(a)) {
+        return a.filter(function (x) {
+          return x && typeof x === 'object' && typeof x.q === 'string' && typeof x.a === 'string';
+        });
+      }
     } catch (e) {}
     return [];
   }
@@ -545,7 +550,7 @@
     });
 
     function sendMsg(text) {
-      var msg = String(text || '').trim();
+      var msg = String(text || '').trim().slice(0, 240);
       if (!msg) return;
       if (window.atTriggerHaptic) window.atTriggerHaptic('LIGHT');
       var box = document.getElementById('at-askai-msgs');

@@ -7,6 +7,7 @@ adaptive IP burst banning, payload/injection filtering, and strict response head
 from collections import deque
 import hashlib
 import hmac
+import ipaddress
 import logging
 import os
 import re
@@ -21,6 +22,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 logger = logging.getLogger("aquatwin.zero_trust")
 
 MAX_PAYLOAD_BYTES = 16384
+MAX_URL_LENGTH = 512
 BURST_WINDOW_SEC = 60
 BURST_MAX_REQS = 90
 VIOLATION_WINDOW_SEC = 300
@@ -34,19 +36,42 @@ PUBLIC_EXEMPT_PATHS = {"/", "/health"}
 SUSPICIOUS_PATTERNS = [
     re.compile(r"\.\.(?:/|\\|%2f|%5c)", re.IGNORECASE),
     re.compile(r"(?:%00|\x00)", re.IGNORECASE),
-    re.compile(r"<\s*script\b", re.IGNORECASE),
+    re.compile(r"<\s*(?:script|iframe|svg)\b", re.IGNORECASE),
+    re.compile(r"(?:javascript:|on(?:error|load)\s*=|\beval\s*\()", re.IGNORECASE),
     re.compile(r"\bunion\s+all?\s+select\b", re.IGNORECASE),
-    re.compile(r"(?:/etc/passwd|win\.ini|cmd\.exe)", re.IGNORECASE),
+    re.compile(r"(?:/etc/passwd|win\.ini|cmd\.exe|xp_cmdshell)", re.IGNORECASE),
 ]
 
 
+_PRIVATE_PROXY_NETS = (
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fc00::/7"),
+)
+
+
+def _is_trusted_proxy(host: str) -> bool:
+    if os.getenv("AQUATWIN_TRUST_PROXY", "").strip().lower() in {"1", "true", "yes"}:
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        return any(ip in net for net in _PRIVATE_PROXY_NETS)
+    except ValueError:
+        return host in {"localhost", "testclient"}
+
+
 def _client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for", "")
-    if fwd:
-        return fwd.split(",")[0].strip()[:64] or "unknown"
-    if request.client and request.client.host:
-        return str(request.client.host)[:64]
-    return "unknown"
+    peer = str(request.client.host)[:64] if (request.client and request.client.host) else "unknown"
+    if _is_trusted_proxy(peer):
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            cand = fwd.split(",")[0].strip()[:64]
+            if cand:
+                return cand
+    return peer
 
 
 def _is_suspicious_request(path: str, query: str) -> bool:
@@ -105,27 +130,26 @@ class ZeroTrustMiddleware(BaseHTTPMiddleware):
             logger.warning("ZeroTrust banned IP %s for %ds after repeated security violations", ip, BAN_DURATION_SEC)
 
     def _apply_headers(self, response):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
         response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
         response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
-        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
         if "server" in response.headers:
             del response.headers["server"]
         return response
 
     async def dispatch(self, request: Request, call_next):
-        # Allow CORS preflight OPTIONS requests to pass through to CORSMiddleware
-        if request.method.upper() == "OPTIONS":
-            return await call_next(request)
-
         now = time.time()
         ip = _client_ip(request)
         self._prune_if_needed(now)
 
-        # 1. Check active temporary IP ban
+        # 1. Check active temporary IP ban (blocks banned callers even on preflight)
         ban_until = self._banned_until.get(ip, 0.0)
         if ban_until > now:
             retry_after = max(1, int(ban_until - now))
@@ -135,6 +159,17 @@ class ZeroTrustMiddleware(BaseHTTPMiddleware):
                 headers={"Retry-After": str(retry_after)},
             )
             return self._apply_headers(resp)
+
+        # Allow CORS preflight OPTIONS requests to pass through to CORSMiddleware
+        if request.method.upper() == "OPTIONS":
+            return self._apply_headers(await call_next(request))
+
+        # Reject excessively long URLs before decoding
+        if (len(request.url.path) + len(request.url.query)) > MAX_URL_LENGTH:
+            self._record_violation(ip, now)
+            return self._apply_headers(
+                JSONResponse(status_code=414, content={"ok": False, "code": "URI_TOO_LONG", "message": "Request URI exceeds maximum length."})
+            )
 
         # 2. Adaptive sliding-window burst flood detection
         hits = self._req_hits.setdefault(ip, deque())

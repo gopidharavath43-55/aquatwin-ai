@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://server.arcgisonline.com https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://aquatwin-ai-api.onrender.com https://api.open-meteo.com https://server.arcgisonline.com https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com http://127.0.0.1:8000 http://localhost:8000; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#0d222c" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -13,17 +15,17 @@
   <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
 
   <link rel="stylesheet" href="./vendor/leaflet.css" />
-  <link rel="stylesheet" href="./styles/liquid-glass.css?v=182" />
+  <link rel="stylesheet" href="./styles/liquid-glass.css?v=183" />
 
-  <script>window.AQUATWIN_VERSION = "1.170";</script>
+  <script src="./js/boot.js?v=183"></script>
   <script defer src="./vendor/leaflet.js"></script>
   <script defer src="./vendor/chart.umd.min.js"></script>
   <script defer src="./tiles/manifest.js"></script>
-  <script defer src="./data.js?v=182"></script>
-  <script defer src="./ml_data.js?v=182"></script>
-  <script defer src="./districts_data.js?v=182"></script>
-  <script defer src="./js/app.js?v=182"></script>
-  <script defer src="./aquatwin_assistant.js?v=182"></script>
+  <script defer src="./data.js?v=183"></script>
+  <script defer src="./ml_data.js?v=183"></script>
+  <script defer src="./districts_data.js?v=183"></script>
+  <script defer src="./js/app.js?v=183"></script>
+  <script defer src="./aquatwin_assistant.js?v=183"></script>
 </head>
 <body class="at-glass-mode-regular">
   <div id="app-shell">
@@ -356,7 +358,7 @@
             </svg>
           </button>
           <select id="simSelect" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;"></select>
-          <button type="button" class="btn-reset lg-clear lg-press" id="sim-reset-btn" onclick="resetSliders()" title="Reset Sliders" aria-label="Reset Sliders">
+          <button type="button" class="btn-reset lg-clear lg-press" id="sim-reset-btn" title="Reset Sliders" aria-label="Reset Sliders">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
             </svg>
@@ -517,36 +519,5 @@
   </div>
 
   <div id="at-toast" class="lg-clear" role="status" aria-live="polite"></div>
-
-  <script>
-    (function () {
-      if (!('serviceWorker' in navigator)) return;
-      var isNative = !!(
-        (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
-        location.protocol === 'capacitor:' || location.protocol === 'file:'
-      );
-      if (isNative) {
-        navigator.serviceWorker.getRegistrations().then(function (regs) {
-          return Promise.all(regs.map(function (r) { return r.unregister(); })).then(function () {
-            if (window.caches && caches.keys) {
-              return caches.keys().then(function (ks) {
-                return Promise.all(ks.map(function (k) { return caches.delete(k); }));
-              });
-            }
-          });
-        }).catch(function () {});
-        return;
-      }
-      var reloaded = false;
-      navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (reloaded) return;
-        reloaded = true;
-        window.location.reload();
-      });
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
-      });
-    })();
-  </script>
 </body>
 </html>

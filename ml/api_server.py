@@ -1,14 +1,27 @@
 import json
+import logging
+import os
+import re
 import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
 import xgboost as xgb
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
-app = FastAPI(title="AquaTwin AI Intelligence API", version="2.0")
+_IS_PROD = os.getenv("ENV", "development").lower() == "production"
+_logger = logging.getLogger("aquatwin.ml_api")
+
+app = FastAPI(
+    title="AquaTwin AI Intelligence API",
+    version="2.0",
+    docs_url=None if _IS_PROD else "/docs",
+    redoc_url=None if _IS_PROD else "/redoc",
+    openapi_url=None if _IS_PROD else "/openapi.json",
+)
 
 # AQUATWIN_ZERO_TRUST_V1
 try:
@@ -24,12 +37,31 @@ except Exception as _at_zt_err:
     _at_log.getLogger("aquatwin.zero_trust").warning("Zero-trust shield skipped: %s", _at_zt_err)
 
 
+_ALLOWED_ORIGINS = [
+    "https://www-gold-five.vercel.app",
+    "https://www-gopi-e215.vercel.app",
+    "https://aquatwin-ai.vercel.app",
+    "https://localhost",
+    "capacitor://localhost",
+    "http://localhost",
+    "http://127.0.0.1:4173",
+    "http://localhost:4173",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_ALLOWED_ORIGINS,
+    allow_origin_regex=r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$",
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization", "X-App-Client", "X-API-Key", "X-AquaTwin-Timestamp", "X-AquaTwin-Signature"],
 )
+
+@app.exception_handler(Exception)
+async def _ml_global_error_handler(request: Request, exc: Exception):
+    _logger.exception("Unhandled ML API error on %s", request.url.path)
+    return JSONResponse(status_code=500, content={"ok": False, "code": "SERVER_ERROR", "message": "Internal service error."})
 
 df = pd.read_csv("telangana_upgraded_dataset.csv").sort_values(["district", "year_month"]).reset_index(drop=True)
 with open("ml_predictions.json", encoding="utf-8") as f:
@@ -40,7 +72,7 @@ xgb_1m.load_model("aquatwin_xgb_1m.json")
 xgb_6m = xgb.XGBRegressor()
 xgb_6m.load_model("aquatwin_xgb_6m.json")
 
-ckpt = torch.load("aquatwin_dl_v2.pt", map_location="cpu")
+ckpt = torch.load("aquatwin_dl_v2.pt", map_location="cpu", weights_only=True)
 dl_feats = ckpt["features"]
 seq_len = int(ckpt["seq_len"])
 mean_arr = np.array(ckpt["scaler_mean"], dtype=np.float32)
@@ -68,10 +100,11 @@ def _norm_district(name: str) -> str:
 
 
 class SimRequest(BaseModel):
-    district: str
-    rainfall_mm: float | None = None
-    temp_c: float | None = None
-    pollution_idx: float | None = None
+    model_config = ConfigDict(extra="forbid")
+    district: str = Field(..., min_length=2, max_length=60, pattern=r"^[A-Za-z0-9\s\-&.]+$")
+    rainfall_mm: float | None = Field(default=None, ge=0.0, le=1500.0)
+    temp_c: float | None = Field(default=None, ge=-15.0, le=55.0)
+    pollution_idx: float | None = Field(default=None, ge=0.0, le=200.0)
 
 @app.get("/health")
 def health():
@@ -162,7 +195,8 @@ import joblib as _joblib
 
 _ens_v3 = _joblib.load("aquatwin_ensemble_v3.pkl")
 _anom_v3 = _joblib.load("aquatwin_anomaly_v3.pkl")
-_st_ckpt = torch.load("aquatwin_st_attn_v3.pt", map_location="cpu", weights_only=False)
+with torch.serialization.safe_globals([np.ndarray, np._core.multiarray._reconstruct, np.dtype, np.dtypes.Float32DType]):
+    _st_ckpt = torch.load("aquatwin_st_attn_v3.pt", map_location="cpu", weights_only=True)
 
 class _STQuantileNet(torch.nn.Module):
     def __init__(self, in_dim, d_model=64):
@@ -310,7 +344,7 @@ from fastapi.responses import JSONResponse as _AtJSONResponse
 from verify_integrity import verify_all as _at_verify_integrity
 
 _AT_CLIENT_TOKEN = _at_os.environ.get("AQUATWIN_CLIENT_TOKEN", "aquatwin-v1")
-_AT_DISTRICT_RE = _at_re.compile(r"^[A-Za-z0-9\s\-]{2,40}$")
+_AT_DISTRICT_RE = _at_re.compile(r"^[A-Za-z0-9\s\-&.]{2,64}$")
 
 @app.middleware("http")
 async def _at_strong_security_middleware(request: _AtRequest, call_next):
