@@ -1,8 +1,8 @@
 {
   "schema": "aquatwin-hmac-sha256-v1",
-  "sealed_at_utc": "2026-12-19T17:54:32Z",
+  "sealed_at_utc": "2026-12-19T18:10:29Z",
   "file_count": 33,
-  "hmac_sha256": "c2bf7a96e749c62e2ca3192447059600013ae407b25435b0dec1a0bd9804bafd",
+  "hmac_sha256": "59a0f840b9eacb16c2f35328466517810ac291c4b2e51081974739ac63229263",
   "files": {
     "backend/main.py": {
       "sha256": "f33bb689335523aed5c043e8c518c6c23701bd6a4d8b4874ee00326426c71a66",
@@ -133,8 +133,8 @@
       "bytes": 1716
     },
     "vercel.json": {
-      "sha256": "31e3655d568954194616da09a3c353445ac3aa415f4f65f1293af3252a597706",
-      "bytes": 1791
+      "sha256": "d95f32a5374f3cc4f87519f6988fc3d1b61d927e989cd544e48fc4f35dba0953",
+      "bytes": 1905
     }
   }
 }
