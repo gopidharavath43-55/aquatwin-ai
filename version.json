@@ -1,8 +1,8 @@
 {
-  "version": "1.173",
-  "version_code": 173,
+  "version": "1.174",
+  "version_code": 174,
   "apk_url": "https://github.com/gopidharavath43-55/aquatwin-ai/releases/latest/download/AquaTwin-AI.apk",
-  "notes": "\u2022 India Map view now plots strictly the 28 official Indian States (hiding the 8 Union Territories including Puducherry from the India map)\n\u2022 All 36 States & UTs and 790 districts remain available in Home, States directory, Ask AI & UT district map chips\n\u2022 Full Water Quantity Index (0-100), 120Hz scrolling & zero-inline CSP",
+  "notes": "\u2022 Restored all 36 Indian States & UTs pins on the India Map (including Jammu & Kashmir, Ladakh, Delhi & Puducherry)\n\u2022 Full 790 district packs remain accessible via state/UT map chips and States directory\n\u2022 Full Water Quantity Index (0-100), 120Hz scrolling & zero-inline script-src 'self' CSP",
   "force": false,
-  "updated_at": "2026-12-20 10:55 IST"
+  "updated_at": "2026-12-20 11:05 IST"
 }

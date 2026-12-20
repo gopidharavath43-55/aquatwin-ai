@@ -1,7 +1,7 @@
-/* AquaTwin AI — Strict-CSP Boot & Service Worker Lifecycle (v1.173) */
+/* AquaTwin AI — Strict-CSP Boot & Service Worker Lifecycle (v1.174) */
 (function () {
   'use strict';
-  window.AQUATWIN_VERSION = '1.173';
+  window.AQUATWIN_VERSION = '1.174';
 
   if (!('serviceWorker' in navigator)) return;
   var isNative = !!(
