@@ -1,8 +1,8 @@
 {
-  "version": "1.172",
-  "version_code": 172,
+  "version": "1.173",
+  "version_code": 173,
   "apk_url": "https://github.com/gopidharavath43-55/aquatwin-ai/releases/latest/download/AquaTwin-AI.apk",
-  "notes": "\u2022 Switched entire app & 10-year AI datasets to real Hydrological Water Quantity Index (0-100) across 36 States & UTs and 790 districts\n\u2022 Replaced Water Quality (WQI) & Turbidity metrics with Water Quantity, Water Deficit %, Surface Water %, Reservoir Fill %, and Groundwater Reserve\n\u2022 Retrained 10Y XGBoost & Hybrid LSTM+GRU models (+1M/+2M/+6M/+1Y) on physical Water Quantity targets",
+  "notes": "\u2022 India Map view now plots strictly the 28 official Indian States (hiding the 8 Union Territories including Puducherry from the India map)\n\u2022 All 36 States & UTs and 790 districts remain available in Home, States directory, Ask AI & UT district map chips\n\u2022 Full Water Quantity Index (0-100), 120Hz scrolling & zero-inline CSP",
   "force": false,
-  "updated_at": "2026-12-20 00:30 IST"
+  "updated_at": "2026-12-20 10:55 IST"
 }

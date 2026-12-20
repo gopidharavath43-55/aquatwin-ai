@@ -18,7 +18,7 @@
   var EXPECTED_FP = '0391c5644494ecfe2c6be8a5d192e00fcb4b78cae7332a999cea141c6a2dd794';
   var GEE_LIVE_ENDPOINT = 'http://127.0.0.1:8000';
   var GEE_POLL_MS = 60000;
-  var BAKED_VERSION = window.AQUATWIN_VERSION || '1.172';
+  var BAKED_VERSION = window.AQUATWIN_VERSION || '1.173';
   var DB_NAME = 'AquaTwinVaultDB';
   var DB_VERSION = 1;
   var MERGED_STORAGE_KEY = 'aquatwin_merged_records_v1';
@@ -1271,11 +1271,20 @@
     '</svg>';
   }
 
+  function isStateOnly(d) {
+    return !!d && String(d.state_type || 'State').toLowerCase() === 'state';
+  }
+
+  function getIndiaMapStates() {
+    var onlyStates = districts.filter(isStateOnly);
+    return onlyStates.length ? onlyStates : districts;
+  }
+
   function getMapVisibleRecords() {
     if (activeMapScope !== 'INDIA' && stateDistrictPacks[activeMapScope] && stateDistrictPacks[activeMapScope].length) {
       return stateDistrictPacks[activeMapScope];
     }
-    return districts;
+    return getIndiaMapStates();
   }
 
   function findLocationRecord(nameOrRec, preferredScope) {
@@ -1479,8 +1488,9 @@
     }
     var mapBar = document.getElementById('at-map-scope-bar');
     if (mapBar && ordered.length) {
+      var indiaStatesCnt = getIndiaMapStates().length;
       mapBar.innerHTML =
-        '<button type="button" class="at-map-scope-chip lg-clear lg-press' + (activeMapScope === 'INDIA' ? ' active' : '') + '" data-map-scope="INDIA" role="tab">India ' + districts.length + '</button>' +
+        '<button type="button" class="at-map-scope-chip lg-clear lg-press' + (activeMapScope === 'INDIA' ? ' active' : '') + '" data-map-scope="INDIA" role="tab">India ' + indiaStatesCnt + '</button>' +
         ordered.map(function (st) {
           var act = activeMapScope === st;
           return '<button type="button" class="at-map-scope-chip lg-clear lg-press' + (act ? ' active' : '') + '" data-map-scope="' + window.atEscapeHtml(st) + '" role="tab">' + window.atEscapeHtml(stateShortCode(st)) + ' ' + stateDistrictPacks[st].length + '</button>';
@@ -1500,7 +1510,7 @@
     if (recBtn) {
       var stCnt = stateDistrictPacks[activeMapScope] ? stateDistrictPacks[activeMapScope].length : 0;
       recBtn.title = activeMapScope === 'INDIA'
-        ? ('Locate All ' + districts.length + ' Indian States & UTs')
+        ? ('Locate All ' + getIndiaMapStates().length + ' Indian States')
         : ('Locate ' + (stCnt ? (stCnt + ' ' + activeMapScope + ' ' + distNoun(stCnt)) : (activeMapScope + ' Districts')));
     }
   }
@@ -1736,7 +1746,7 @@
     if (!target) return;
     selected = target;
 
-    var neededScope = target.parent_state || 'INDIA';
+    var neededScope = target.parent_state || (!isStateOnly(target) && stateDistrictPacks[target.district] ? target.district : 'INDIA');
     if (opts.forceScope) neededScope = opts.forceScope;
     if (activeMapScope !== neededScope && (opts.fly || opts.switchScope !== false)) {
       activeMapScope = neededScope;
